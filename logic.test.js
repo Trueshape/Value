@@ -80,7 +80,7 @@ test("autoPairs matches each mcd product with nearest bk of same category", () =
 test("parseImport throws on invalid input", () => {
   assert.throws(() => L.parseImport("{"));
   assert.throws(() => L.parseImport('[{"id":"a"}]'));
-  assert.strictEqual(L.parseImport(JSON.stringify([p("a")])).length, 1);
+  assert.strictEqual(L.parseImport(JSON.stringify([p("a"), p("b", { brand: "bk" })])).length, 2);
 });
 
 test("seed list has unique ids and valid menu items", () => {
@@ -101,4 +101,21 @@ test("menus pair with a menu whose main item has the same category", () => {
   ];
   const pair = L.autoPairs(list).find(x => x.mcd.id === "mm");
   assert.strictEqual(pair.bk.id, "bw");
+});
+
+test("parseImport rejects unsafe or inconsistent data", () => {
+  const ok = () => [p("a", { price: 2 }), p("b", { brand: "bk" })];
+  const bad = mut => { const d = ok(); mut(d); return JSON.stringify(d); };
+  assert.throws(() => L.parseImport(bad(d => { d[0].id = 'x"><img src=x onerror=alert(1)>'; })));
+  assert.throws(() => L.parseImport(bad(d => { d[0].unit = "<svg onload=alert(1)>"; })));
+  assert.throws(() => L.parseImport(bad(d => { d[0].price = "5"; })));
+  assert.throws(() => L.parseImport(bad(d => { d[0].qty = "100"; })));
+  assert.throws(() => L.parseImport(bad(d => { d[0].category = "boh"; })));
+  assert.throws(() => L.parseImport(bad(d => { d[1].id = "a"; })));
+  assert.throws(() => L.parseImport(bad(d => { d[1].brand = "mcd"; })));
+  assert.throws(() => L.parseImport(bad(d => { d.push(p("m", { category: "menu", items: ["m"] })); })));
+  assert.throws(() => L.parseImport(bad(d => { d.push(p("m", { category: "menu", items: 5 })); })));
+  assert.throws(() => L.parseImport(bad(d => { d.push(p("m", { category: "menu", items: ["zzz"] })); })));
+  assert.strictEqual(L.parseImport(bad(d => { d.push(p("m", { category: "menu", items: ["a"] })); })).length, 3);
+  assert.strictEqual(L.parseImport(bad(d => { d[0].qty = null; })).length, 2);
 });

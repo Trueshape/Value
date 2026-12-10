@@ -81,13 +81,28 @@ function menuSavings(menu, byId) {
   return Math.round((sum - menu.price) * 100) / 100;
 }
 
+const CATEGORIES = ["manzo", "pollo", "nuggets", "patatine", "bevande", "dolci", "salse", "menu"];
+const numOrNull = v => v == null || (typeof v === "number" && Number.isFinite(v));
+
+// Validates everything the UI renders or computes on, so a bad file can never be saved.
 function parseImport(text) {
   const data = JSON.parse(text);
   if (!Array.isArray(data) || !data.length) throw new Error("Il file non contiene un listino");
+  const ids = new Set();
   for (const p of data) {
-    if (typeof p.id !== "string" || !["mcd", "bk"].includes(p.brand) || typeof p.name !== "string" || typeof p.category !== "string")
-      throw new Error("Prodotto non valido nel file");
+    const ok = p && typeof p.id === "string" && /^[\w-]{1,60}$/.test(p.id) && !ids.has(p.id)
+      && ["mcd", "bk"].includes(p.brand) && typeof p.name === "string" && CATEGORIES.includes(p.category)
+      && ["g", "ml", "pz"].includes(p.unit) && numOrNull(p.price) && numOrNull(p.qty) && numOrNull(p.grams);
+    if (!ok) throw new Error("Prodotto non valido nel file");
+    ids.add(p.id);
   }
+  const byId = indexById(data);
+  for (const m of data.filter(p => p.category === "menu")) {
+    if (!Array.isArray(m.items) || !m.items.every(id => byId[id] && byId[id].category !== "menu"))
+      throw new Error("Menu non valido nel file");
+  }
+  if (!data.some(p => p.brand === "mcd") || !data.some(p => p.brand === "bk"))
+    throw new Error("Servono prodotti di entrambe le catene");
   return data;
 }
 

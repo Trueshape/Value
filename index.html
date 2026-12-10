@@ -87,7 +87,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 let products = load();
 function load() {
-  try { const s = localStorage.getItem(KEY); if (s) return parseImport(s); } catch (e) {}
+  try { const s = localStorage.getItem(KEY); if (s) return parseImport(s); } catch (e) {} // invalid saved data → seed
   return structuredClone(SEED_PRODUCTS);
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(products)); }
@@ -141,7 +141,7 @@ function renderFree(vals, ix) {
   const fa = document.getElementById("fa"), fb = document.getElementById("fb");
   const keep = [fa.value, fb.value];
   const opts = Object.keys(BRAND).map(b => `<optgroup label="${BRAND[b]}">` +
-    products.filter(p => p.brand === b).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
+    products.filter(p => p.brand === b).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
   fa.innerHTML = fb.innerHTML = opts;
   fa.value = ix[keep[0]] ? keep[0] : products.find(p => p.brand === "mcd").id;
   fb.value = ix[keep[1]] ? keep[1] : products.find(p => p.brand === "bk").id;
@@ -155,7 +155,7 @@ function renderList(vals, ix) {
     if (!items.length) continue;
     html += `<h2>${CAT[cat]}</h2><div class="card">` + items.map(p => `<div class="row">
       <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div></div>
-      <input type="text" inputmode="decimal" aria-label="Prezzo ${esc(p.name)}" data-id="${p.id}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}">
+      <input type="text" inputmode="decimal" aria-label="Prezzo ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}">
       <div class="score" title="Value">${vals[p.id] ?? "n.d."}</div></div>`).join("") + `</div>`;
   }
   document.getElementById("rows").innerHTML = html;
@@ -187,7 +187,9 @@ document.getElementById("imp").addEventListener("click", () => document.getEleme
 document.getElementById("file").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
-  try { products = parseImport(await f.text()); save(); render(); msg(`Importati ${products.length} prodotti.`); }
+  try { const prev = products; products = parseImport(await f.text());
+    try { render(); } catch (err) { products = prev; render(); throw err; }
+    save(); msg(`Importati ${products.length} prodotti.`); }
   catch (err) { msg("Importazione non riuscita: file non valido. Il listino attuale non è cambiato."); }
 });
 document.getElementById("rst").addEventListener("click", () => {
