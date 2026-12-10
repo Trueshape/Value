@@ -78,13 +78,13 @@
   <button class="showall" id="showall"></button>
 </header>
 <nav role="tablist">
-  <button role="tab" data-tab="pairs" aria-selected="true">Confronti</button>
-  <button role="tab" data-tab="free" aria-selected="false">Confronto libero</button>
+  <button role="tab" data-tab="pairs" aria-selected="false">Confronti</button>
+  <button role="tab" data-tab="free" aria-selected="true">Confronto libero</button>
   <button role="tab" data-tab="list" aria-selected="false">Listino</button>
 </nav>
 <main>
-  <section id="pairs"></section>
-  <section id="free" hidden>
+  <section id="pairs" hidden></section>
+  <section id="free">
     <label for="fa">Primo prodotto</label><select id="fa"></select>
     <label for="pa">Tuo prezzo</label><div class="euro"><input type="text" inputmode="decimal" id="pa"></div>
     <label for="fb">Secondo prodotto</label><select id="fb"></select>
