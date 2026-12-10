@@ -44,10 +44,9 @@
   .row.head button { padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap; }
   .row.head button:nth-of-type(2) { text-align: right; }
   .row.head button.on { color: var(--ink); font-weight: 700; }
-  .hide { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
-  .hide[aria-pressed="true"] { background: var(--line); color: var(--muted); }
-  .hide svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .row.off .name, .row.off .brand, .row.off .meta, .row.off .score { opacity: .45; }
+  .hide { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .showall { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 auto; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+  .hide svg, .showall svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
   .tiles button { aspect-ratio: 1; max-height: 130px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
   .tiles span { font-size: 2rem; line-height: 1; }
@@ -106,6 +105,7 @@
         <p class="msg" id="addmsg" role="status"></p>
       </form>
     </details>
+    <button class="showall" id="showall"></button>
     <div id="rows"></div>
     <div class="tools">
       <button id="exp">Esporta</button>
@@ -184,16 +184,22 @@ function renderFree(vals, ix) {
   const fa = document.getElementById("fa"), fb = document.getElementById("fb");
   const keep = [fa.value, fb.value];
   const opts = Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
-    products.filter(p => p.category === c).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
+    products.filter(p => p.category === c && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
       .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${BRAND[p.brand]})</option>`).join("") + `</optgroup>`).join("");
   fa.innerHTML = fb.innerHTML = opts;
-  fa.value = ix[keep[0]] ? keep[0] : products.find(p => p.brand === "mcd").id;
-  fb.value = ix[keep[1]] ? keep[1] : products.find(p => p.brand === "bk").id;
+  const visible = products.filter(p => !p.hidden);
+  const pick = (id, brand) => (ix[id] && !ix[id].hidden ? id : (visible.find(p => p.brand === brand) || visible[0])?.id ?? "");
+  fa.value = pick(keep[0], "mcd");
+  fb.value = pick(keep[1], "bk");
   renderFreeResult();
 }
 function renderFreeResult() {
   const ids = [document.getElementById("fa").value, document.getElementById("fb").value];
   const tmp = {}, current = byId();
+  if (!current[ids[0]] || !current[ids[1]]) {
+    document.getElementById("fres").innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
+    return;
+  }
   ["pa", "pb"].forEach((id, i) => {
     const inp = document.getElementById(id), price = parsePrice(inp.value), p = current[ids[i]];
     inp.placeholder = p.price > 0 ? String(p.price).replace(".", ",") : "";
@@ -213,13 +219,16 @@ function sortTitle(key, label) {
   const on = sort.key === key, up = (key === "price") !== sort.reverse;
   return `<button data-sort="${key}" class="${on ? "on" : ""}">${label}${on ? (up ? " ↑" : " ↓") : ""}</button>`;
 }
+let showAll = false; // true = the list also shows hidden products
 function renderList(vals, ix) {
+  const count = products.filter(p => p.hidden).length;
+  document.getElementById("showall").innerHTML = EYE + (showAll ? "Torna a nascondere" : `Mostra tutti (${count} ${count === 1 ? "nascosto" : "nascosti"})`);
   let html = "";
   for (const cat of Object.keys(CAT)) {
-    const items = sortProducts(products.filter(p => p.category === cat), sort.key, vals, sort.reverse);
+    const items = sortProducts(products.filter(p => p.category === cat && (showAll || !p.hidden)), sort.key, vals, sort.reverse);
     if (!items.length) continue;
-    html += `<h2 id="cat-${cat}">${CAT[cat]}</h2><div class="card"><div class="row head"><span></span><span>Prodotto</span>${sortTitle("price", "Prezzo")}${sortTitle("value", "Value")}</div>` + items.map(p => `<div class="row ${p.hidden ? "off" : ""}">
-      <button class="hide" data-hide="${esc(p.id)}" aria-pressed="${!!p.hidden}" aria-label="Nascondi ${esc(p.name)} dai confronti" title="${p.hidden ? "Nascosto dai confronti: tocca per mostrarlo" : "Nascondi dai confronti"}">${p.hidden ? EYE_OFF : EYE}</button>
+    html += `<h2 id="cat-${cat}">${CAT[cat]}</h2><div class="card"><div class="row head"><span></span><span>Prodotto</span>${sortTitle("price", "Prezzo")}${sortTitle("value", "Value")}</div>` + items.map(p => `<div class="row">
+      <button class="hide" data-hide="${esc(p.id)}" aria-label="${p.hidden ? "Rimetti" : "Nascondi"} ${esc(p.name)}" title="${p.hidden ? "Nascosto: tocca per rimetterlo" : "Nascondi"}">${p.hidden ? EYE : EYE_OFF}</button>
       <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div>${p.id.startsWith("custom-") ? `<button class="del" data-del="${esc(p.id)}">Elimina</button>` : ""}</div>
       <div class="euro"><input type="text" inputmode="decimal" aria-label="Prezzo in euro ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}"></div>
       <div class="score" title="Value">${valueDot(p.id, vals)}</div></div>`).join("") + `</div>`;
@@ -283,6 +292,7 @@ $("tiles").addEventListener("click", e => {
   const btn = e.target.closest("button");
   if (btn) $("cat-" + btn.dataset.cat)?.scrollIntoView({ behavior: "smooth" });
 });
+$("showall").addEventListener("click", () => { showAll = !showAll; render(); });
 $("rows").addEventListener("click", e => {
   const title = e.target.closest("[data-sort]");
   if (title) { // 1st click sorts, 2nd reverses, 3rd goes back to the default order
@@ -299,7 +309,6 @@ $("rows").addEventListener("click", e => {
   if (hide) {
     const p = byId()[hide.dataset.hide];
     p.hidden = !p.hidden; save(); render();
-    document.querySelector(`[data-hide="${p.id}"]`).focus({ preventScroll: true });
     return;
   }
   const id = e.target.dataset.del;
