@@ -214,7 +214,7 @@ function renderPicks(brand) {
   const kept = picked[brand].filter(id => ix[id] && !ix[id].hidden && ix[id].brand === brand);
   const first = (products.find(p => p.brand === brand && !p.hidden) || {}).id;
   picked[brand] = kept.length ? kept : first ? [first] : [];
-  const cats = Object.keys(CAT).filter(c => visibleIn(brand, c).length);
+  const cats = ["menu", ...Object.keys(CAT).filter(c => c !== "menu")].filter(c => visibleIn(brand, c).length); // menus first
   const box = document.getElementById("picks-" + brand);
   box.innerHTML = (picked[brand].length ? picked[brand] : [""]).map((id, i) => {
     const cat = ix[id]?.category || cats[0];
