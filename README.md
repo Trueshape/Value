@@ -1,0 +1,15 @@
+# Fastfood compare
+
+Web app che confronta prodotti McDonald's e Burger King Italia per **quantità per euro** e dà a ogni prodotto un **Value da 0 a 100** (100 = più grammi per euro di tutto il listino; ml contati come grammi; nuggets vs nuggets in pezzi per euro).
+
+I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella scheda Listino.
+
+## Avvio
+
+- Online: GitHub Pages (vedi link nel repo).
+- In locale: doppio clic su `Avvia Fastfood compare.bat` (serve Python), oppure apri `index.html`.
+- Test: `node --test`
+
+## Backup
+
+I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli su un altro dispositivo: Listino → **Esporta** (file JSON), poi **Importa** sull'altro dispositivo. Tieni i file esportati fuori dal repo.
