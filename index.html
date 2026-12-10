@@ -160,7 +160,12 @@ const byId = () => Object.fromEntries(products.map(p => [p.id, p]));
 
 function qtyText(p, ix) {
   const s = qtyBase(p, ix);
-  return p.extra || ESTIMATED_WEIGHTS.includes(p.id) ? s + "*" : s;
+  return p.extra || isEstimated(p, ix) ? s + "*" : s;
+}
+// A weight is an estimate if the product or, for a menu, one of its components is in ESTIMATED_WEIGHTS.
+function isEstimated(p, ix) {
+  const id = p.id.split("~")[0], item = i => ESTIMATED_WEIGHTS.includes(i);
+  return item(id) || (p.category === "menu" && (p.items || []).some(item)) || (ix && (p.items || []).some(i => ix[i] && item(i)));
 }
 function qtyBase(p, ix) {
   if (p.extra && p.category !== "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g con extra` : "quantità n.d."; }
@@ -193,6 +198,7 @@ function side(p, r, vals, ix, slot = null) {
     <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span title="Value">${valueDot(p.id, vals)}</span></div>${extra}</div>`;
 }
 function verdict(a, b, r) {
+  if (!(a.price > 0) || !(b.price > 0)) return `<div class="verdict tie">Confronto non possibile: manca un prezzo</div>`;
   if (!r.winner) return `<div class="verdict tie">Pari</div>`;
   const w = r.winner === a.id ? a : b;
   const what = { value: "quantità per euro", pieces: "pezzi per euro", price: "risparmio (solo prezzo, quantità non dichiarata)" }[r.mode];
@@ -237,14 +243,11 @@ function renderFreeResult() {
     out.innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
     return;
   }
-  // A product chosen twice gets its own id on the second row, so each row keeps its own extras.
-  const bk = picked.bk.map((id, row) => {
-    const p = withExtras(current[id], picksFor(row, id));
-    return picked.bk.indexOf(id) === row ? p : { ...p, id: `${id}~${row}` };
-  });
+  // Each Burger King row is its own copy (id "bk-x~row"), so its extras never reach another row, e.g. a menu with the same sandwich.
+  const bk = picked.bk.map((id, row) => ({ ...withExtras(current[id], picksFor(row, id)), id: `${id}~${row}` }));
   const mcd = picked.mcd.map(id => current[id]);
   const changed = Object.fromEntries(bk.map(p => [p.id, p]));
-  const list = products.map(p => changed[p.id] || p).concat(bk.filter(p => !current[p.id])), ix = { ...current, ...changed };
+  const list = products.concat(bk), ix = { ...current, ...changed };
   const vals = computeValues(list);
   const panels = picked.bk.map((id, row) => extrasPanel(current[id], row)).join("");
   out.innerHTML = (bk.length === 1 && mcd.length === 1 ? pairCard(bk[0], mcd[0], vals, ix, list, true) : basketCard(bk, mcd, vals, ix)) + panels;
@@ -260,7 +263,7 @@ function basketCard(bk, mcd, vals, ix) {
   const dot = s => s.value == null ? `<span class="dot">n.d.</span>`
     : `<span class="dot" style="background:hsl(${valueHue(s.value, sameScale(s.items[0].id, vals, products))} 75% 30%)">${s.value}</span>`;
   const cards = sides.map(s => {
-    const star = s.items.some(p => p.extra || ESTIMATED_WEIGHTS.includes(p.id.split("~")[0])) ? "*" : "";
+    const star = s.items.some(p => p.extra || isEstimated(p, ix)) ? "*" : "";
     const qty = s.grams && s.price ? `${num(s.grams)}g totali${star} · ${num(s.grams / s.price)}g/€` : "quantità n.d.";
     const bar = byValue ? `<div class="bar"><i style="width:${!win || win === s ? 100 : (100 * Math.min(a, b) / Math.max(a, b)).toFixed(1)}%"></i></div>` : "";
     return `<div class="side ${win === s ? "win" : ""}">
@@ -268,7 +271,7 @@ function basketCard(bk, mcd, vals, ix) {
         <div class="price">${s.price ? eur(s.price) : "n.d."}</div></div>
       ${bar}<div class="line"><div class="meta">${qty}</div><span title="Value">${dot(s)}</span></div></div>`;
   }).join("");
-  const text = !win ? "Pari" : `Conviene <b>${BRAND[win.brand]}</b>: +${diff}% di ${byValue ? "Value" : "risparmio (solo prezzo, quantità non dichiarata)"}`;
+  const text = win === null && (a == null || b == null) ? "Confronto non possibile: manca un prezzo" : !win ? "Pari" : `Conviene <b>${BRAND[win.brand]}</b>: +${diff}% di ${byValue ? "Value" : "risparmio (solo prezzo, quantità non dichiarata)"}`;
   return `<div class="match"><div class="pair">${cards}</div><div class="verdict">${text}</div></div>`;
 }
 // Toppings, side and drink chosen on each Burger King row (and product); kept until the page is reloaded.
@@ -278,12 +281,19 @@ const choice = (row, id) => ((chosen[row] ||= {})[id] ||= { top: {}, side: 0, dr
 function picksFor(row, id) {
   const c = chosen[row]?.[id];
   if (!c) return [];
-  const pick = ([, price, grams], n) => ({ price, grams, n });
-  return [...toppingsOf(byId()[id]).map(([name, price], i) => pick([name, price, BK_TOPPING_GRAMS[name]], c.top[i] || 0)), pick(BK_SIDES[c.side], 1), pick(BK_DRINKS[c.drink], 1)]
-    .filter(x => x.price || x.grams);
+  const p = byId()[id], pick = ([, price, grams], n) => ({ price, grams, n });
+  const picks = toppingsOf(p).map(([name, price], i) => pick([name, price, BK_TOPPING_GRAMS[name]], c.top[i] || 0));
+  if (p.category === "menu") { // the grams of a side or drink are compared with the fries or drink of this menu size
+    const size = id.endsWith("-l") ? "l" : id.endsWith("-k") ? "king" : "m";
+    const delta = (opt, def) => (opt[2] == null ? 0 : opt[2] - def);
+    const side = BK_SIDES[c.side], drink = BK_DRINKS[c.drink];
+    picks.push({ price: side[1], grams: delta(side, byId()[`bk-fries-${size}`].qty), n: 1 });
+    picks.push({ price: drink[1], grams: delta(drink, byId()[`bk-coke-${size}`].qty), n: 1 });
+  }
+  return picks.filter(x => x.price || x.grams);
 }
 // A menu offers the toppings of its sandwich.
-const toppingsOf = p => BK_EXTRAS[p.category === "menu" ? p.items[0] : p.id] || [];
+const toppingsOf = p => { const k = p.category === "menu" ? p.items[0] : p.id; return Object.hasOwn(BK_EXTRAS, k) ? BK_EXTRAS[k] : []; };
 function extrasPanel(p, row) {
   const toppings = toppingsOf(p);
   if (p.brand !== "bk" || !(p.category === "menu" || toppings.length) || !(p.price > 0)) return "";
@@ -510,6 +520,12 @@ document.getElementById("rows").addEventListener("change", e => {
   byId()[inp.dataset.id].price = price; save(); render();
 });
 const msg = t => document.getElementById("msg").textContent = t;
+// A weight in an imported file that differs from the built-in one is kept on reload.
+function markOwnWeight(p) {
+  const s = SEED_PRODUCTS.find(x => x.id === p.id);
+  const differs = s && (("qty" in s && s.qty !== p.qty) || ("grams" in s && s.grams !== p.grams));
+  return differs ? { ...p, ownQty: true } : p;
+}
 document.getElementById("exp").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(products, null, 2)], { type: "application/json" }));
@@ -520,14 +536,14 @@ document.getElementById("imp").addEventListener("click", () => document.getEleme
 document.getElementById("file").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
-  try { const prev = products; products = parseImport(await f.text());
+  try { const prev = products; products = parseImport(await f.text()).map(markOwnWeight);
     try { render(); } catch (err) { products = prev; render(); throw err; }
-    save(); msg(`Importati ${products.length} prodotti.`); }
+    save(); updateAddForm(); msg(`Importati ${products.length} prodotti.`); }
   catch (err) { msg("Importazione non riuscita: file non valido. Il listino attuale non è cambiato."); }
 });
 document.getElementById("rst").addEventListener("click", () => {
   if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche e i prodotti aggiunti andranno perse.")) return;
-  products = structuredClone(SEED_PRODUCTS); save(); render(); msg("Listino ripristinato.");
+  products = structuredClone(SEED_PRODUCTS); save(); render(); updateAddForm(); msg("Listino ripristinato.");
 });
 render();
 updateAddForm();

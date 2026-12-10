@@ -266,3 +266,31 @@ test("parseImport rejects negative or zero prices and quantities", () => {
     }
   }
 });
+
+const base2 = () => [{ id: "mcd-a", brand: "mcd", name: "A", category: "manzo", unit: "g", qty: 100, price: 5 },
+  { id: "bk-b", brand: "bk", name: "B", category: "manzo", unit: "g", qty: 100, price: 3 }];
+const withRow = extra => [...base2(), { id: "bk-m", brand: "bk", name: "M", category: "menu", items: ["bk-b"], unit: "g", price: 6, ...extra }];
+
+test("parseImport rejects a non-numeric addGrams and a non-boolean extra", () => {
+  assert.throws(() => L.parseImport(JSON.stringify(withRow({ addGrams: "<img src=x>" }))), /non valido/);
+  assert.throws(() => L.parseImport(JSON.stringify(withRow({ extra: "yes" }))), /non valido/);
+  assert.doesNotThrow(() => L.parseImport(JSON.stringify(withRow({ addGrams: 90, extra: true }))));
+});
+
+test("parseImport rejects a menu without components and a component named like an Object property", () => {
+  assert.throws(() => L.parseImport(JSON.stringify(withRow({ items: [] }))), /Menu non valido/);
+  assert.throws(() => L.parseImport(JSON.stringify(withRow({ items: ["constructor"] }))), /Menu non valido/);
+});
+
+test("refreshWeights takes the unit of the seed for products the user did not weigh", () => {
+  const out = L.refreshWeights([{ id: "a", unit: "ml", qty: 200, price: 2 }], [{ id: "a", unit: "g", qty: 200, price: 2 }]);
+  assert.strictEqual(out[0].unit, "g");
+});
+
+test("sameScale keeps the scale of a row copy (id with ~row) and of its product", () => {
+  const { sameScale } = require("./logic.js");
+  const vals = { "bk-whopper": 40, "bk-whopper~0": 50, "mcd-coke": 90, "mcd-coke~1": 80 };
+  const products = [{ id: "bk-whopper", category: "manzo" }, { id: "mcd-coke", category: "bevande" }];
+  assert.deepStrictEqual(Object.keys(sameScale("bk-whopper~0", vals, products)).sort(), ["bk-whopper", "bk-whopper~0"]);
+  assert.deepStrictEqual(Object.keys(sameScale("mcd-coke~1", vals, products)).sort(), ["mcd-coke", "mcd-coke~1"]);
+});

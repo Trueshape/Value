@@ -468,10 +468,10 @@ const BK_EXTRAS = {
 };
 // Estimated grams of one portion of each topping.
 const BK_TOPPING_GRAMS = {"Bacon": 15, "Burger Patty": 45, "Cavolo Rosso": 25, "Cetrioli": 8, "Cheddar Cheese Sauce": 15, "Chicken Royal Patty": 90, "Cipolla": 10, "Cipolla Grigliata": 10, "Crispy Chicken Patty": 90, "Crispy Onion": 8, "Formaggio Fuso da Latte": 14, "Gourmet patty 130g": 130, "Insalata": 15, "Jalapenos": 10, "Ketchup": 15, "King Sauce": 15, "Krispper Patty": 90, "Maionese con uovo": 15, "Onion Rings": 30, "Patty vegetale": 90, "Pomodoro": 30, "Salsa Ai Pomodori Gialli": 15, "Salsa Algerina": 15, "Salsa Smoky Cheese": 15, "Salsa Teriyaki": 15, "Salsa Umami": 15, "Senape": 10, "Senape Al Miele": 10, "Sostituto Vegetale Bacon": 15, "Whopper Patty": 90};
-// Menu choices: [name, surcharge, grams compared with the default medium fries (116g) or medium drink (400ml)].
-const BK_SIDES = [["Patatine", 0, 0], ["Onion Rings", 0, 1], ["Insalata piccola", 0, -16], ["Bacon King Fries", 1.00, 54], ["Onion Cheese Fries", 1.00, 84]];
-const BK_DRINKS = [["Bibita alla spina", 0, 0], ["Acqua", 0, 100], ["Birra piccola (Heineken, Moretti, Messina)", 1.00, -150],
-  ["Birra media (Heineken, Moretti, Messina)", 1.20, 0], ["Red Bull", 1.10, -150]];
+// Menu choices: [name, surcharge, grams of the item (null = the size's default fries or drink)].
+const BK_SIDES = [["Patatine", 0, null], ["Onion Rings", 0, 117], ["Insalata piccola", 0, 100], ["Bacon King Fries", 1.00, 170], ["Onion Cheese Fries", 1.00, 200]];
+const BK_DRINKS = [["Bibita alla spina", 0, null], ["Acqua", 0, 500], ["Birra piccola (Heineken, Moretti, Messina)", 1.00, 250],
+  ["Birra media (Heineken, Moretti, Messina)", 1.20, 400], ["Red Bull", 1.10, 250]];
 
 if (typeof module !== "undefined") module.exports = { SEED_PRODUCTS };
 

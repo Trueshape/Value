@@ -60,9 +60,11 @@ function computeValues(products) {
 }
 
 // The scores that share the scale of this product (used to rank its color).
+// A row copy (id "bk-x~row") belongs to the scale of its product.
 function sameScale(id, vals, products) {
-  const byId = indexById(products), drink = isDrink(byId[id]);
-  return Object.fromEntries(Object.entries(vals).filter(([k]) => byId[k] && isDrink(byId[k]) === drink));
+  const byId = indexById(products), base = k => k.split("~")[0];
+  const drink = isDrink(byId[base(id)]);
+  return Object.fromEntries(Object.entries(vals).filter(([k]) => byId[base(k)] && isDrink(byId[base(k)]) === drink));
 }
 
 // Returns {winner: id|null, mode, diffPct}. Higher yield wins; with mode "price" the cheaper wins.
@@ -122,13 +124,14 @@ function parseImport(text) {
   for (const p of data) {
     const ok = p && typeof p.id === "string" && /^[\w-]{1,60}$/.test(p.id) && !ids.has(p.id)
       && ["mcd", "bk"].includes(p.brand) && typeof p.name === "string" && CATEGORIES.includes(p.category)
-      && ["g", "ml", "pz"].includes(p.unit) && numOrNull(p.price) && numOrNull(p.qty) && numOrNull(p.grams);
+      && ["g", "ml", "pz"].includes(p.unit) && numOrNull(p.price) && numOrNull(p.qty) && numOrNull(p.grams)
+      && (p.addGrams === undefined || Number.isFinite(p.addGrams)) && (p.extra === undefined || typeof p.extra === "boolean");
     if (!ok) throw new Error("Prodotto non valido nel file");
     ids.add(p.id);
   }
   const byId = indexById(data);
   for (const m of data.filter(p => p.category === "menu")) {
-    if (!Array.isArray(m.items) || !m.items.every(id => byId[id] && byId[id].category !== "menu"))
+    if (!Array.isArray(m.items) || !m.items.length || !m.items.every(id => Object.hasOwn(byId, id) && byId[id].category !== "menu"))
       throw new Error("Menu non valido nel file");
   }
   if (!data.some(p => p.brand === "mcd") || !data.some(p => p.brand === "bk"))
@@ -187,7 +190,7 @@ function refreshWeights(saved, seed) {
   return saved.map(p => {
     const s = fresh[p.id];
     if (!s || p.ownQty) return p;
-    const out = { ...p, name: s.name };
+    const out = { ...p, name: s.name, unit: s.unit };
     if ("qty" in s) out.qty = s.qty;
     if ("grams" in s) out.grams = s.grams;
     return out;
