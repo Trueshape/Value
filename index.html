@@ -30,9 +30,8 @@
   .meta { color: var(--muted); font-size: .85rem; }
   .verdict { margin-top: 8px; font-size: .9rem; }
   .verdict b { color: var(--win); }
-  .value { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .85rem; }
-  .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--win); }
+  .value { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .85rem; color: var(--muted); }
+  .dot { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--muted); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
   .row { display: grid; grid-template-columns: 34px 1fr 104px 44px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -56,7 +55,7 @@
   .del { padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; color: var(--mcd); text-decoration: underline; cursor: pointer; }
   summary { cursor: pointer; font-weight: 600; }
   form button { margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font: inherit; cursor: pointer; }
-  .score { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score { text-align: right; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .tools button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font: inherit; cursor: pointer; }
   .msg { font-size: .85rem; margin-top: 8px; }
@@ -147,9 +146,10 @@ function yieldText(p, ix, mode) {
   const g = gramsOf(p, ix);
   return g ? `${num(g / p.price)} ${p.unit === "ml" ? "ml" : "g"}/€` : "solo prezzo";
 }
-function valueBar(v) {
-  return v == null ? `<div class="value meta">Value n.d.</div>`
-    : `<div class="value"><span class="bar"><i style="width:${v}%"></i></span><b>${v}</b></div>`;
+function valueDot(id, vals) {
+  const v = vals[id];
+  return v == null ? `<span class="dot">n.d.</span>`
+    : `<span class="dot" style="background:hsl(${valueHue(v, vals)} 75% 30%)">${v}</span>`;
 }
 function side(p, r, vals, ix) {
   let extra = "";
@@ -159,7 +159,7 @@ function side(p, r, vals, ix) {
     <div class="name">${esc(p.name)}</div>
     <div class="meta">${p.price > 0 ? eur(p.price) : "prezzo n.d."} · ${qtyText(p, ix)}</div>
     <div class="meta">${yieldText(p, ix, r.mode)}</div>${extra}
-    ${valueBar(vals[p.id])}</div>`;
+    <div class="value">${valueDot(p.id, vals)} Value</div></div>`;
 }
 function verdict(a, b, r) {
   if (!r.winner) return `<div class="verdict">Pari</div>`;
@@ -216,7 +216,7 @@ function renderList(vals, ix) {
       <button class="hide" data-hide="${esc(p.id)}" aria-pressed="${!!p.hidden}" aria-label="Nascondi ${esc(p.name)} dai confronti" title="${p.hidden ? "Nascosto dai confronti: tocca per mostrarlo" : "Nascondi dai confronti"}">${p.hidden ? EYE_OFF : EYE}</button>
       <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div>${p.id.startsWith("custom-") ? `<button class="del" data-del="${esc(p.id)}">Elimina</button>` : ""}</div>
       <div class="euro"><input type="text" inputmode="decimal" aria-label="Prezzo in euro ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}"></div>
-      <div class="score" title="Value">${vals[p.id] ?? "n.d."}</div></div>`).join("") + `</div>`;
+      <div class="score" title="Value">${valueDot(p.id, vals)}</div></div>`).join("") + `</div>`;
   }
   document.getElementById("rows").innerHTML = html;
 }

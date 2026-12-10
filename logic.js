@@ -140,5 +140,12 @@ function sortProducts(items, key, vals) {
   return [...items].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
 }
 
+// Hue 0 (red, least convenient) to 120 (green, most). By rank, because one outlier (water = 100) would turn everything else red.
+function valueHue(v, vals) {
+  const all = Object.values(vals).filter(x => x != null);
+  const below = all.filter(x => x < v).length, above = all.filter(x => x > v).length;
+  return below + above ? Math.round(120 * below / (below + above)) : 120;
+}
+
 if (typeof module !== "undefined")
-  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts };
+  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue };

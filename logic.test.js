@@ -171,3 +171,11 @@ test("sortProducts orders by Value (high first) or price (low first), missing la
   assert.deepStrictEqual(ids("price"), ["c", "a", "b"]);
   assert.deepStrictEqual(ids(""), ["a", "b", "c"]);
 });
+
+test("valueHue goes from red (worst) to green (best) by rank", () => {
+  const vals = { a: 100, b: 20, c: 15, d: 10, e: null };
+  assert.strictEqual(L.valueHue(100, vals), 120);
+  assert.strictEqual(L.valueHue(10, vals), 0);
+  assert.strictEqual(L.valueHue(20, vals), 80);
+  assert.strictEqual(L.valueHue(50, { a: 50 }), 120);
+});
