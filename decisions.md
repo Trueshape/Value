@@ -10,3 +10,4 @@
 2026-12-10 — Listino allargato a 138 prodotti: prezzi McDonald's da guida in ristorante (Roma, maggio 2025), Burger King da piattiit.com (ott 2026) e prezzi-mondiali.it (dic 2026); pesi stimati — nessuna fonte ufficiale di prezzi o pesi leggibile in automatico (FatSecret rifiuta)
 2026-12-10 — Menu abbinati per prezzo del menu più vicino (stesso tipo di panino) — col peso totale vinceva la bibita, col peso del panino Big Mac finiva contro Double Cheeseburger
 2026-12-10 — Nuove categorie 'altri' (pesce, vegetariani, toast) e 'contorni' (snack, insalate) — servivano per i prodotti nuovi
+2026-12-10 — Prezzo di prova in Confronto libero mai salvato; elimina disponibile solo per i prodotti aggiunti dall'utente — il listino iniziale si recupera con Ripristina

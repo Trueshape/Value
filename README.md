@@ -13,3 +13,8 @@ I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella s
 ## Backup
 
 I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli su un altro dispositivo: Listino → **Esporta** (file JSON), poi **Importa** sull'altro dispositivo. Tieni i file esportati fuori dal repo.
+
+## Modifiche al listino
+
+- Listino → **+ Aggiungi prodotto** per inserire prodotti o menu; quelli aggiunti da te si possono eliminare.
+- In Confronto libero il **prezzo di prova** vale solo per quel confronto: il prezzo vero si cambia in Listino.

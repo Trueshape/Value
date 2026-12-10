@@ -131,3 +131,25 @@ test("menus pair by nearest menu price, not by total weight", () => {
   ];
   assert.strictEqual(L.autoPairs(list).find(x => x.mcd.id === "mm").bk.id, "mwh");
 });
+
+test("makeProduct builds valid products and rejects bad input", () => {
+  const base = { brand: "mcd", category: "manzo", name: " Nuovo ", qty: "150", unit: "g", price: "4,50" };
+  assert.deepStrictEqual(L.makeProduct(base, "custom-1"),
+    { id: "custom-1", brand: "mcd", name: "Nuovo", category: "manzo", qty: 150, unit: "g", price: 4.5 });
+  assert.strictEqual(L.makeProduct({ ...base, qty: "" }, "c").qty, null);
+  const nug = L.makeProduct({ ...base, category: "nuggets", qty: "6", grams: "100" }, "c");
+  assert.deepStrictEqual([nug.unit, nug.qty, nug.grams], ["pz", 6, 100]);
+  const menu = L.makeProduct({ ...base, category: "menu", items: ["a", "b", ""] }, "c");
+  assert.deepStrictEqual(menu.items, ["a", "b"]);
+  assert.throws(() => L.makeProduct({ ...base, name: "  " }, "c"), /nome/);
+  assert.throws(() => L.makeProduct({ ...base, price: "" }, "c"), /prezzo/);
+  assert.throws(() => L.makeProduct({ ...base, qty: "abc" }, "c"), /quantità/);
+  assert.throws(() => L.makeProduct({ ...base, category: "menu", items: [""] }, "c"), /menu/);
+});
+
+test("withPrices applies temporary prices without touching the list", () => {
+  const list = [p("a", { price: 2 }), p("b", { price: 3 })];
+  const tmp = L.withPrices(list, { a: 5, b: null });
+  assert.deepStrictEqual(tmp.map(x => x.price), [5, 3]);
+  assert.strictEqual(list[0].price, 2);
+});

@@ -35,16 +35,24 @@
   .bar i { display: block; height: 100%; background: var(--win); }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
-  .row { display: grid; grid-template-columns: 1fr 88px 52px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 1fr 104px 52px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
   .row input { padding: 8px; text-align: right; }
-  .row input.bad { border-color: var(--mcd); }
+  input[type=text].bad { border-color: var(--mcd); }
+  .euro { display: flex; align-items: center; gap: 6px; }
+  .euro::after { content: "€"; color: var(--muted); }
+  .row.head { padding-top: 0; font-size: .75rem; color: var(--muted); }
+  .row.head span:nth-child(2) { text-align: center; }
+  .row.head span:nth-child(3) { text-align: right; }
+  .del { padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; color: var(--mcd); text-decoration: underline; cursor: pointer; }
+  summary { cursor: pointer; font-weight: 600; }
+  form button { margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font: inherit; cursor: pointer; }
   .score { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .tools button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font: inherit; cursor: pointer; }
   .msg { font-size: .85rem; margin-top: 8px; }
   [hidden] { display: none !important; }
-  @media (min-width: 720px) { .row { grid-template-columns: 1fr 110px 60px; } }
+  @media (min-width: 720px) { .row { grid-template-columns: 1fr 130px 60px; } }
 </style>
 </head>
 <body>
@@ -61,10 +69,33 @@
   <section id="pairs"></section>
   <section id="free" hidden>
     <label for="fa">Primo prodotto</label><select id="fa"></select>
+    <label for="pa">Prezzo di prova (non cambia il listino)</label><div class="euro"><input type="text" inputmode="decimal" id="pa"></div>
     <label for="fb">Secondo prodotto</label><select id="fb"></select>
+    <label for="pb">Prezzo di prova (non cambia il listino)</label><div class="euro"><input type="text" inputmode="decimal" id="pb"></div>
     <div id="fres" style="margin-top:12px"></div>
   </section>
   <section id="list" hidden>
+    <details class="card" id="add">
+      <summary>+ Aggiungi prodotto</summary>
+      <form id="addform" novalidate>
+        <label for="n-name">Nome</label><input type="text" id="n-name" name="name" maxlength="60">
+        <label for="n-brand">Catena</label><select id="n-brand" name="brand"></select>
+        <label for="n-cat">Categoria</label><select id="n-cat" name="category"></select>
+        <div id="n-qtybox">
+          <label for="n-qty" id="n-qtylabel">Quantità (facoltativa)</label><input type="text" inputmode="decimal" id="n-qty" name="qty">
+        </div>
+        <div id="n-unitbox"><label for="n-unit">Unità</label><select id="n-unit" name="unit"><option value="g">grammi</option><option value="ml">ml</option></select></div>
+        <div id="n-gramsbox"><label for="n-grams">Peso totale in grammi (facoltativo)</label><input type="text" inputmode="decimal" id="n-grams" name="grams"></div>
+        <div id="n-menubox">
+          <label for="n-i0">Panino del menu</label><select id="n-i0" class="n-item"></select>
+          <label for="n-i1">Contorno</label><select id="n-i1" class="n-item"></select>
+          <label for="n-i2">Bibita</label><select id="n-i2" class="n-item"></select>
+        </div>
+        <label for="n-price">Prezzo</label><div class="euro"><input type="text" inputmode="decimal" id="n-price" name="price"></div>
+        <button type="submit">Aggiungi</button>
+        <p class="msg" id="addmsg" role="status"></p>
+      </form>
+    </details>
     <div id="rows"></div>
     <div class="tools">
       <button id="exp">Esporta</button>
@@ -124,14 +155,15 @@ function verdict(a, b, r) {
   const what = { value: "quantità per euro", pieces: "pezzi per euro", price: "risparmio (solo prezzo, quantità non dichiarata)" }[r.mode];
   return `<div class="verdict">Conviene <b>${esc(w.name)}</b> (${BRAND[w.brand]}): +${Math.max(1, Math.round(r.diffPct))}% di ${what}</div>`;
 }
-function pairCard(a, b, vals, ix) {
-  const r = compare(a, b, products);
+function pairCard(a, b, vals, ix, list = products) {
+  const r = compare(a, b, list);
   return `<div class="card"><div class="pair">${side(a, r, vals, ix)}${side(b, r, vals, ix)}</div>${verdict(a, b, r)}</div>`;
 }
 
 function renderPairs(vals, ix) {
   let html = "", cat = "";
-  for (const pr of autoPairs(products)) {
+  const order = Object.keys(CAT);
+  for (const pr of autoPairs(products).sort((x, y) => order.indexOf(x.category) - order.indexOf(y.category))) {
     if (pr.category !== cat) { cat = pr.category; html += `<h2>${CAT[cat] || esc(cat)}</h2>`; }
     html += pairCard(pr.mcd, pr.bk, vals, ix);
   }
@@ -146,17 +178,29 @@ function renderFree(vals, ix) {
   fa.innerHTML = fb.innerHTML = opts;
   fa.value = ix[keep[0]] ? keep[0] : products.find(p => p.brand === "mcd").id;
   fb.value = ix[keep[1]] ? keep[1] : products.find(p => p.brand === "bk").id;
-  const a = ix[fa.value], b = ix[fb.value];
-  document.getElementById("fres").innerHTML = a === b ? `<p class="meta">Scegli due prodotti diversi.</p>` : pairCard(a, b, vals, ix);
+  renderFreeResult();
+}
+function renderFreeResult() {
+  const ids = [document.getElementById("fa").value, document.getElementById("fb").value];
+  const tmp = {}, current = byId();
+  ["pa", "pb"].forEach((id, i) => {
+    const inp = document.getElementById(id), price = parsePrice(inp.value), p = current[ids[i]];
+    inp.placeholder = p.price > 0 ? String(p.price).replace(".", ",") : "";
+    inp.classList.toggle("bad", inp.value.trim() !== "" && price == null);
+    if (price) tmp[ids[i]] = price;
+  });
+  const list = withPrices(products, tmp), ix = indexById(list);
+  document.getElementById("fres").innerHTML = ids[0] === ids[1] ? `<p class="meta">Scegli due prodotti diversi.</p>`
+    : pairCard(ix[ids[0]], ix[ids[1]], computeValues(list), ix, list);
 }
 function renderList(vals, ix) {
   let html = "";
   for (const cat of Object.keys(CAT)) {
     const items = products.filter(p => p.category === cat);
     if (!items.length) continue;
-    html += `<h2>${CAT[cat]}</h2><div class="card">` + items.map(p => `<div class="row">
-      <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div></div>
-      <input type="text" inputmode="decimal" aria-label="Prezzo ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}">
+    html += `<h2>${CAT[cat]}</h2><div class="card"><div class="row head"><span>Prodotto</span><span>Prezzo</span><span>Value</span></div>` + items.map(p => `<div class="row">
+      <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div>${p.id.startsWith("custom-") ? `<button class="del" data-del="${esc(p.id)}">Elimina</button>` : ""}</div>
+      <div class="euro"><input type="text" inputmode="decimal" aria-label="Prezzo in euro ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}"></div>
       <div class="score" title="Value">${vals[p.id] ?? "n.d."}</div></div>`).join("") + `</div>`;
   }
   document.getElementById("rows").innerHTML = html;
@@ -170,8 +214,54 @@ document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("cli
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
 }));
-document.getElementById("fa").addEventListener("change", render);
-document.getElementById("fb").addEventListener("change", render);
+for (const [sel, price] of [["fa", "pa"], ["fb", "pb"]]) {
+  document.getElementById(sel).addEventListener("change", () => { document.getElementById(price).value = ""; renderFreeResult(); });
+  document.getElementById(price).addEventListener("input", renderFreeResult);
+}
+
+const $ = id => document.getElementById(id);
+const options = obj => Object.entries(obj).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+$("n-brand").innerHTML = options(BRAND);
+$("n-cat").innerHTML = options(CAT);
+// Shows only the fields that make sense for the chosen category.
+function updateAddForm() {
+  const cat = $("n-cat").value, isMenu = cat === "menu", isNug = cat === "nuggets";
+  $("n-qtybox").hidden = isMenu;
+  $("n-unitbox").hidden = isMenu || isNug;
+  $("n-gramsbox").hidden = !isNug;
+  $("n-menubox").hidden = !isMenu;
+  $("n-qtylabel").textContent = isNug ? "Numero di pezzi (facoltativo)" : "Quantità (facoltativa)";
+  const list = products.filter(p => p.brand === $("n-brand").value && p.category !== "menu")
+    .sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }));
+  document.querySelectorAll(".n-item").forEach(s => {
+    const keep = s.value;
+    s.innerHTML = `<option value="">—</option>` + list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    s.value = list.some(p => p.id === keep) ? keep : "";
+  });
+}
+$("n-cat").addEventListener("change", updateAddForm);
+$("n-brand").addEventListener("change", updateAddForm);
+$("add").addEventListener("toggle", updateAddForm);
+$("addform").addEventListener("submit", e => {
+  e.preventDefault();
+  const fields = Object.fromEntries(new FormData(e.target));
+  fields.items = [...document.querySelectorAll(".n-item")].map(s => s.value);
+  let p;
+  try { p = makeProduct(fields, "custom-" + Date.now().toString(36)); }
+  catch (err) { $("addmsg").textContent = err.message; return; }
+  products.push(p); save(); render();
+  for (const id of ["n-name", "n-qty", "n-grams", "n-price"]) $(id).value = "";
+  updateAddForm();
+  $("addmsg").textContent = `Aggiunto: ${p.name}.`;
+});
+$("rows").addEventListener("click", e => {
+  const id = e.target.dataset.del;
+  if (!id) return;
+  const menu = products.find(p => p.items?.includes(id));
+  if (menu) { msg(`Prima elimina il menu "${menu.name}" che contiene questo prodotto.`); return; }
+  if (!confirm(`Eliminare "${byId()[id].name}"?`)) return;
+  products = products.filter(p => p.id !== id); save(); render(); updateAddForm(); msg("Prodotto eliminato.");
+});
 document.getElementById("rows").addEventListener("change", e => {
   const inp = e.target, price = parsePrice(inp.value);
   if (price == null) { inp.classList.add("bad"); return; }
@@ -194,10 +284,11 @@ document.getElementById("file").addEventListener("change", async e => {
   catch (err) { msg("Importazione non riuscita: file non valido. Il listino attuale non è cambiato."); }
 });
 document.getElementById("rst").addEventListener("click", () => {
-  if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche andranno perse.")) return;
+  if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche e i prodotti aggiunti andranno perse.")) return;
   products = structuredClone(SEED_PRODUCTS); save(); render(); msg("Listino ripristinato.");
 });
 render();
+updateAddForm();
 </script>
 </body>
 </html>

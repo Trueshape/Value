@@ -107,5 +107,30 @@ function parseImport(text) {
   return data;
 }
 
+// Builds a product from the "add" form (all fields are strings). Throws a message for the user.
+function makeProduct(f, id) {
+  const name = String(f.name).trim();
+  if (!name) throw new Error("Scrivi il nome del prodotto");
+  const price = parsePrice(f.price);
+  if (price == null) throw new Error("Scrivi un prezzo valido");
+  const optional = v => {
+    if (!String(v ?? "").trim()) return null;
+    const n = parsePrice(v);
+    if (n == null) throw new Error("Scrivi una quantità valida o lasciala vuota");
+    return n;
+  };
+  const p = { id, brand: f.brand, name, category: f.category };
+  if (f.category === "menu") {
+    const items = (f.items || []).filter(Boolean);
+    if (!items.length) throw new Error("Scegli almeno un prodotto del menu");
+    return { ...p, items, unit: "g", price };
+  }
+  if (f.category === "nuggets") return { ...p, qty: optional(f.qty), grams: optional(f.grams), unit: "pz", price };
+  return { ...p, qty: optional(f.qty), unit: f.unit, price };
+}
+
+// Copy of the list with temporary prices {id: price|null}; null keeps the list price.
+const withPrices = (products, prices) => products.map(p => (prices[p.id] ? { ...p, price: prices[p.id] } : p));
+
 if (typeof module !== "undefined")
-  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport };
+  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices };
