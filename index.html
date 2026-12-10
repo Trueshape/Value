@@ -97,6 +97,7 @@
   </section>
   <section id="list" hidden>
     <button class="showall" id="showall"></button>
+    <button class="showall" id="resetprices">Ripristina prezzi</button>
     <div class="tiles" id="tiles" aria-label="Vai alla categoria"></div>
     <details class="card" id="add">
       <summary>Aggiungi prodotto</summary>
@@ -250,7 +251,7 @@ let showAll = false; // true = the list also shows hidden products
 function renderList(vals, ix) {
   const count = products.filter(p => p.hidden).length;
   // The button lives at the top of the list, but sits on the first category line: moved out before the rows are replaced.
-  document.getElementById("list").prepend(document.getElementById("showall"));
+  document.getElementById("list").prepend(document.getElementById("showall"), document.getElementById("resetprices"));
   document.getElementById("showall").innerHTML = EYE + (showAll ? "Torna a nascondere" : count ? `Mostra tutti (${count})` : "Mostra tutti");
   let html = "";
   for (const cat of Object.keys(CAT)) {
@@ -263,7 +264,7 @@ function renderList(vals, ix) {
       <div class="score" title="Value">${valueDot(p.id, vals)}</div></div>`).join("") + `</div>`;
   }
   document.getElementById("rows").innerHTML = html;
-  document.querySelector("#rows h2")?.append(document.getElementById("showall"));
+  document.querySelector("#rows h2")?.append(document.getElementById("resetprices"), document.getElementById("showall"));
 }
 function render() {
   const vals = computeValues(products), ix = byId();
@@ -328,6 +329,13 @@ $("tiles").addEventListener("click", e => {
 $("showall").addEventListener("click", () => {
   showAll = !showAll; render();
   document.querySelector('[data-tab="list"]').click();
+});
+// Puts every list price back to the built-in value (typed prices are kept in localStorage until this runs).
+$("resetprices").addEventListener("click", () => {
+  if (!confirm("Ripristinare i prezzi di default di tutti i prodotti? I prezzi che hai modificato andranno persi.")) return;
+  const seed = Object.fromEntries(SEED_PRODUCTS.map(p => [p.id, p.price]));
+  for (const p of products) if (p.id in seed) p.price = seed[p.id];
+  save(); render();
 });
 // Double click on a weight turns it into a field: Enter or leaving it saves, Esc cancels.
 $("rows").addEventListener("dblclick", e => {
