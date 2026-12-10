@@ -398,6 +398,19 @@ return [
 ];
 })();
 
+// Burger King extras from the app (December 2026). Grams are estimates.
+// Toppings: [name, price, grams].
+const BK_TOPPINGS = [
+  ["Burger di manzo", 1.70, 90], ["Burger Gourmet", 2.40, 115], ["Pollo impanato", 1.70, 90], ["Krispper Patty", 1.60, 90],
+  ["Patty vegetale", 1.40, 90], ["Bacon", 0.90, 15], ["Bacon vegetale", 0.80, 15], ["Formaggio fuso", 0.90, 14],
+  ["Parmigiano", 0.60, 10], ["Onion Rings", 1.00, 30], ["Pomodoro", 0.50, 30], ["Insalata", 0.10, 15], ["Cetrioli", 0.10, 8],
+  ["Cipolla fresca", 0.10, 10], ["Cipolla croccante", 0.10, 8], ["Salsa Algerina", 0.90, 15], ["Salsa BBQ", 0.40, 15],
+  ["Salsa Krispper", 0.40, 15], ["Maionese al Parmigiano", 0.30, 15], ["Maionese", 0.10, 15], ["Ketchup", 0.10, 15], ["Senape", 0.10, 10]];
+// Menu choices: [name, surcharge, grams compared with the default medium fries (116g) or medium drink (400ml)].
+const BK_SIDES = [["Patatine", 0, 0], ["Onion Rings", 0, 1], ["Insalata piccola", 0, -16], ["Bacon King Fries", 1.00, 54], ["Onion Cheese Fries", 1.00, 84]];
+const BK_DRINKS = [["Bibita alla spina", 0, 0], ["Acqua", 0, 100], ["Birra piccola (Heineken, Moretti, Messina)", 1.00, -150],
+  ["Birra media (Heineken, Moretti, Messina)", 1.20, 0], ["Red Bull", 1.10, -150]];
+
 if (typeof module !== "undefined") module.exports = { SEED_PRODUCTS };
 
 // Weights not found in a source (estimated): shown with an asterisk in the app.

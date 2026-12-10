@@ -226,3 +226,23 @@ test("hidden products leave the ranking and the others are rescored", () => {
   list[0].hidden = true;
   assert.deepStrictEqual(L.computeValues(list), { a: null, b: 100, c: 50 });
 });
+
+test("withExtras adds price and grams to a sandwich and to a menu", () => {
+  const { withExtras, gramsOf } = require("./logic.js");
+  const burger = { id: "b", category: "manzo", unit: "g", qty: 200, price: 8 };
+  const menu = { id: "m", category: "menu", items: ["b"], price: 12 };
+  const picks = [{ price: 1.7, grams: 90, n: 2 }, { price: 1, grams: -16, n: 1 }, { price: 0.9, grams: 15, n: 0 }];
+  for (const [p, base] of [[burger, 200], [menu, 200]]) {
+    const out = withExtras(p, picks);
+    assert.strictEqual(out.price, p.price + 4.4);
+    assert.strictEqual(gramsOf(out, { b: burger }), base + 164);
+  }
+  assert.strictEqual(withExtras(burger, [{ price: 1, grams: 5, n: 0 }]), burger);
+});
+
+test("refreshWeights appends seed products missing from a saved list", () => {
+  const { refreshWeights } = require("./logic.js");
+  const saved = [{ id: "a", qty: 1, price: 5 }];
+  const out = refreshWeights(saved, [{ id: "a", qty: 2, price: 1 }, { id: "b", qty: 3, price: 4 }]);
+  assert.deepStrictEqual(out.map(p => [p.id, p.qty, p.price]), [["a", 2, 5], ["b", 3, 4]]);
+});

@@ -15,10 +15,18 @@ function gramsOf(p, byId) {
       if (g == null) return null;
       sum += g;
     }
-    return sum || null;
+    return sum ? sum + (p.addGrams || 0) : null;
   }
   const g = p.unit === "pz" ? p.grams : p.qty;
-  return g > 0 ? g : null;
+  return g > 0 ? g + (p.addGrams || 0) : null;
+}
+
+// Copy of the product with toppings, side or drink changes: picks are [{price, grams, n}].
+function withExtras(p, picks) {
+  const used = picks.filter(x => x.n > 0);
+  if (!used.length || !(p.price > 0)) return p;
+  const total = key => used.reduce((s, x) => s + x[key] * x.n, 0);
+  return { ...p, price: Math.round((p.price + total("price")) * 100) / 100, addGrams: total("grams"), extra: true };
 }
 
 function gramsPerEuro(p, byId) {
@@ -162,9 +170,10 @@ function valueHue(v, vals) {
 // Copy of the product with a weight typed by the user (nuggets: total grams, not pieces).
 const setWeight = (p, value) => ({ ...p, [p.unit === "pz" ? "grams" : "qty"]: value, ownQty: true });
 
-// Saved lists take the current weights from the seed, except the ones the user changed.
+// Saved lists take the current weights from the seed, except the ones the user changed, and gain the products added since.
 function refreshWeights(saved, seed) {
   const fresh = indexById(seed);
+  const have = indexById(saved);
   return saved.map(p => {
     const s = fresh[p.id];
     if (!s || p.ownQty) return p;
@@ -172,8 +181,8 @@ function refreshWeights(saved, seed) {
     if ("qty" in s) out.qty = s.qty;
     if ("grams" in s) out.grams = s.grams;
     return out;
-  });
+  }).concat(seed.filter(s => !have[s.id]).map(s => ({ ...s })));
 }
 
 if (typeof module !== "undefined")
-  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
