@@ -53,6 +53,7 @@
   .row.head button:nth-of-type(3) { text-align: right; }
   .row.head button.on { color: var(--ink); font-weight: 700; }
   .hide { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .hide.off { color: #c0747a; }
   .showall { display: flex; align-items: center; gap: 6px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .85rem; white-space: nowrap; cursor: pointer; }
   .hide svg, .showall svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
@@ -239,7 +240,7 @@ function renderList(vals, ix) {
     const items = sortProducts(products.filter(p => p.category === cat && (showAll || !p.hidden)), sort.key, vals, sort.reverse);
     if (!items.length) continue;
     html += `<h2 id="cat-${cat}">${CAT[cat]}</h2><div class="card"><div class="row head"><span></span>${sortTitle("name", "Prodotto")}${sortTitle("price", "Prezzo")}${sortTitle("value", "Value")}</div>` + items.map(p => `<div class="row">
-      <button class="hide" data-hide="${esc(p.id)}" aria-label="${p.hidden ? "Rimetti" : "Nascondi"} ${esc(p.name)}" title="${p.hidden ? "Nascosto: tocca per rimetterlo" : "Nascondi"}">${p.hidden ? EYE : EYE_OFF}</button>
+      <button class="hide${p.hidden ? " off" : ""}" data-hide="${esc(p.id)}" aria-label="${p.hidden ? "Rimetti" : "Nascondi"} ${esc(p.name)}" title="${p.hidden ? "Nascosto: tocca per rimetterlo" : "Nascondi"}">${p.hidden ? EYE : EYE_OFF}</button>
       <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div>${p.id.startsWith("custom-") ? `<button class="del" data-del="${esc(p.id)}">Elimina</button>` : ""}</div>
       <div class="euro"><input type="text" inputmode="decimal" aria-label="Prezzo in euro ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}"></div>
       <div class="score" title="Value">${valueDot(p.id, vals)}</div></div>`).join("") + `</div>`;
