@@ -25,6 +25,14 @@ return [
   m("smoky", "Smoky Gran Crispy McBacon", "manzo", 270, 8.20),
   m("bigtasty", "Big Tasty", "manzo", 335, 7.30),
   m("bigtastybacon", "Big Tasty Bacon", "manzo", 359, 7.60),
+  m("bigtastytexmex", "Big Tasty Tex Mex", "manzo", 335, 8.60),
+  m("dblbigtasty", "Double Big Tasty", "manzo", 470, 11.00),
+  m("dblbigtastybacon", "Double Big Tasty Bacon", "manzo", 490, 11.50),
+  m("dblbigtastytexmex", "Double Big Tasty Tex Mex", "manzo", 490, 12.00),
+  m("mccrunchy-bacon", "McCrunchy Chicken Bacon Cajun Ranch", "pollo", 240, 7.60),
+  m("strips3", "3 McCrunchy Chicken Strips", "pollo", 75, 5.90),
+  m("strips5", "5 McCrunchy Chicken Strips", "pollo", 125, 9.90),
+  m("wings12", "12 Chicken Wings", "pollo", 216, 13.90),
   m("mysel-bbq", "My Selection BBQ", "manzo", 280, 8.50),
   m("mysel-asiago", "My Selection Asiago DOP & Bacon", "manzo", 280, 8.50),
   m("mysel-pecorino", "My Selection Pecorino Toscano DOP", "manzo", 270, 8.40),
@@ -95,6 +103,13 @@ return [
   menu("mcd", "crispywrap", "McMenu Crispy McWrap", 10.40),
   menu("mcd", "grancrispy", "McMenu Gran Crispy McBacon", 10.90),
   menu("mcd", "bigtastybacon", "McMenu Big Tasty Bacon", 10.70),
+  menu("mcd", "bigtastytexmex", "McMenu Big Tasty Tex Mex", 10.70),
+  menu("mcd", "dblbigtasty", "McMenu Double Big Tasty", 13.90),
+  menu("mcd", "dblbigtastybacon", "McMenu Double Big Tasty Bacon", 14.40),
+  menu("mcd", "dblbigtastytexmex", "McMenu Double Big Tasty Tex Mex", 14.40),
+  menu("mcd", "mccrunchy-bacon", "McMenu McCrunchy Chicken Bacon Cajun Ranch", 10.70),
+  menu("mcd", "strips3", "McMenu 3 McCrunchy Chicken Strips", 8.40),
+  menu("mcd", "strips5", "McMenu 5 McCrunchy Chicken Strips", 11.90),
   menu("mcd", "mysel-bbq", "McMenu My Selection BBQ", 12.20),
   menu("mcd", "nug6", "McMenu 6 Chicken McNuggets", 9.30),
 
@@ -178,4 +193,4 @@ return [
 if (typeof module !== "undefined") module.exports = { SEED_PRODUCTS };
 
 // Weights not found in a source (estimated): shown with an asterisk in the app.
-const ESTIMATED_WEIGHTS = ["mcd-grancrispy", "mcd-smoky", "mcd-bigtasty", "mcd-bigtastybacon", "mcd-mysel-bbq", "mcd-mysel-asiago", "mcd-mysel-pecorino", "mcd-tastywrap", "mcd-crispywrap", "mcd-granmcchicken", "mcd-mccrunchy", "mcd-grancrispy-ch", "mcd-wrap-parm", "mcd-wrap-grana", "mcd-crispychwrap", "bk-bbqwrap", "bk-chroyale", "bk-chroyale-cheese", "bk-grillwrap", "bk-veggie", "bk-nug6", "bk-nug9", "bk-nug20"];
+const ESTIMATED_WEIGHTS = ["mcd-grancrispy", "mcd-smoky", "mcd-bigtasty", "mcd-bigtastybacon", "mcd-mysel-bbq", "mcd-mysel-asiago", "mcd-mysel-pecorino", "mcd-bigtastytexmex", "mcd-dblbigtasty", "mcd-dblbigtastybacon", "mcd-dblbigtastytexmex", "mcd-mccrunchy-bacon", "mcd-strips3", "mcd-strips5", "mcd-wings12", "mcd-tastywrap", "mcd-crispywrap", "mcd-granmcchicken", "mcd-mccrunchy", "mcd-grancrispy-ch", "mcd-wrap-parm", "mcd-wrap-grana", "mcd-crispychwrap", "bk-bbqwrap", "bk-chroyale", "bk-chroyale-cheese", "bk-grillwrap", "bk-veggie", "bk-nug6", "bk-nug9", "bk-nug20"];
