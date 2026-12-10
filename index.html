@@ -51,7 +51,8 @@
   .euro::after { content: "€"; color: var(--muted); }
   .eur { position: relative; }
   .eur span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-  .eur input { padding-left: 28px; }
+  .eur input { padding-left: 28px; text-align: left; }
+  select optgroup { background: #2a2e34; color: var(--ink); font-weight: 700; font-style: normal; }
   .row.head { padding-top: 0; font-size: .75rem; color: var(--muted); }
   .row.head button { padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap; }
   .row.head button:nth-of-type(1) { text-align: left; }
@@ -198,7 +199,7 @@ function renderFree(vals, ix) {
   const keep = [fa.value, fb.value];
   const opts = (brand) => Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
     products.filter(p => p.category === c && p.brand === brand && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
-      .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${BRAND[p.brand]})</option>`).join("") + `</optgroup>`).join("");
+      .map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
   fa.innerHTML = opts("bk");
   fb.innerHTML = opts("mcd");
   const pick = (id, brand) => (ix[id] && !ix[id].hidden && ix[id].brand === brand ? id : (products.find(p => p.brand === brand && !p.hidden) || {}).id ?? "");
