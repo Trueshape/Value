@@ -28,7 +28,7 @@ test("price 0 or missing qty gives null Value", () => {
 test("nuggets use grams in mixed comparisons and pieces between nuggets", () => {
   const n1 = p("n1", { category: "nuggets", unit: "pz", qty: 6, grams: 100, price: 5 });
   const n2 = p("n2", { brand: "bk", category: "nuggets", unit: "pz", qty: 9, grams: 140, price: 6 });
-  const d = p("d", { unit: "ml", qty: 400, price: 2 });
+  const d = p("d", { category: "manzo", unit: "g", qty: 400, price: 2 }); // food, so the scales match
   const all = [n1, n2, d];
   const mixed = L.compare(n1, d, all);
   assert.strictEqual(mixed.mode, "value");
@@ -293,4 +293,12 @@ test("sameScale keeps the scale of a row copy (id with ~row) and of its product"
   const products = [{ id: "bk-whopper", category: "manzo" }, { id: "mcd-coke", category: "bevande" }];
   assert.deepStrictEqual(Object.keys(sameScale("bk-whopper~0", vals, products)).sort(), ["bk-whopper", "bk-whopper~0"]);
   assert.deepStrictEqual(Object.keys(sameScale("mcd-coke~1", vals, products)).sort(), ["mcd-coke", "mcd-coke~1"]);
+});
+
+test("compare gives no winner between a drink and food: the two scales are not comparable", () => {
+  const { compare } = require("./logic.js");
+  const coke = { id: "c", brand: "mcd", name: "Coca", category: "bevande", qty: 400, unit: "ml", price: 2 };
+  const burger = { id: "b", brand: "bk", name: "Hamburger", category: "manzo", qty: 100, unit: "g", price: 1 };
+  const r = compare(coke, burger, [coke, burger]);
+  assert.deepStrictEqual([r.winner, r.mode], [null, "mixed"]);
 });

@@ -70,6 +70,7 @@ function sameScale(id, vals, products) {
 // Returns {winner: id|null, mode, diffPct}. Higher yield wins; with mode "price" the cheaper wins.
 function compare(a, b, products) {
   const byId = indexById(products);
+  if (isDrink(a) !== isDrink(b)) return { winner: null, mode: "mixed", diffPct: 0 };
   let mode = "value", ya, yb;
   if (a.category === "nuggets" && b.category === "nuggets" && a.qty > 0 && b.qty > 0 && a.price > 0 && b.price > 0) {
     mode = "pieces"; ya = a.qty / a.price; yb = b.qty / b.price;

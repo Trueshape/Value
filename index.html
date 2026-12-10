@@ -190,7 +190,7 @@ function side(p, r, vals, ix, slot = null) {
   const win = r.winner === p.id;
   // Bar = how much this product gives per euro compared with the winner of the pair.
   const share = !r.winner || win ? 100 : 100 / (1 + r.diffPct / 100);
-  const bar = r.mode === "price" ? "" : `<div class="bar"><i style="width:${share.toFixed(1)}%"></i></div>`;
+  const bar = r.mode === "price" || r.mode === "mixed" ? "" : `<div class="bar"><i style="width:${share.toFixed(1)}%"></i></div>`;
   return `<div class="side ${win ? "win" : ""}">
     <div class="line"><div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div></div>
       <div class="price"${slot == null ? "" : ` data-slot="${slot}" role="button" tabindex="0" title="Tocca per provare un altro prezzo"`}>${p.price > 0 ? eur(p.price) : "n.d."}</div></div>
@@ -199,6 +199,7 @@ function side(p, r, vals, ix, slot = null) {
 }
 function verdict(a, b, r) {
   if (!(a.price > 0) || !(b.price > 0)) return `<div class="verdict tie">Confronto non possibile: manca un prezzo</div>`;
+  if (r.mode === "mixed") return `<div class="verdict tie">Non confrontabili: bevanda e cibo hanno scale diverse</div>`;
   if (!r.winner) return `<div class="verdict tie">Pari</div>`;
   const w = r.winner === a.id ? a : b;
   const what = { value: "quantità per euro", pieces: "pezzi per euro", price: "risparmio (solo prezzo, quantità non dichiarata)" }[r.mode];
@@ -258,7 +259,9 @@ function basketCard(bk, mcd, vals, ix) {
   const byValue = sides.every(s => s.value != null);
   const score = s => (byValue ? s.value : s.price ? 1 / s.price : null);
   const [a, b] = sides.map(score);
-  const win = a == null || b == null || a === b ? null : sides[a > b ? 0 : 1];
+  const isDrinkSide = s => s.items.every(p => p.category === "bevande");
+  const mixed = isDrinkSide(sides[0]) !== isDrinkSide(sides[1]); // drinks and food have separate scales
+  const win = mixed || a == null || b == null || a === b ? null : sides[a > b ? 0 : 1];
   const diff = win ? Math.max(1, Math.round((Math.max(a, b) / Math.min(a, b) - 1) * 100)) : 0;
   const dot = s => s.value == null ? `<span class="dot">n.d.</span>`
     : `<span class="dot" style="background:hsl(${valueHue(s.value, sameScale(s.items[0].id, vals, products))} 75% 30%)">${s.value}</span>`;
@@ -271,7 +274,7 @@ function basketCard(bk, mcd, vals, ix) {
         <div class="price">${s.price ? eur(s.price) : "n.d."}</div></div>
       ${bar}<div class="line"><div class="meta">${qty}</div><span title="Value">${dot(s)}</span></div></div>`;
   }).join("");
-  const text = win === null && (a == null || b == null) ? "Confronto non possibile: manca un prezzo" : !win ? "Pari" : `Conviene <b>${BRAND[win.brand]}</b>: +${diff}% di ${byValue ? "Value" : "risparmio (solo prezzo, quantità non dichiarata)"}`;
+  const text = mixed ? "Non confrontabili: bevanda e cibo hanno scale diverse" : win === null && (a == null || b == null) ? "Confronto non possibile: manca un prezzo" : !win ? "Pari" : `Conviene <b>${BRAND[win.brand]}</b>: +${diff}% di ${byValue ? "Value" : "risparmio (solo prezzo, quantità non dichiarata)"}`;
   return `<div class="match"><div class="pair">${cards}</div><div class="verdict">${text}</div></div>`;
 }
 // Toppings, side and drink chosen on each Burger King row (and product); kept until the page is reloaded.
