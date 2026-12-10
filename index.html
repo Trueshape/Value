@@ -138,9 +138,9 @@ function save() { localStorage.setItem(KEY, JSON.stringify(products)); }
 const byId = () => Object.fromEntries(products.map(p => [p.id, p]));
 
 function qtyText(p, ix) {
-  if (p.category === "menu") { const g = gramsOf(p, ix); return g ? `${num(g)} g totali` : "quantità n.d."; }
-  if (p.unit === "pz") return `${p.qty} pz${p.grams ? ` · ${p.grams} g` : ""}`;
-  return p.qty ? `${p.qty} ${p.unit}` : "quantità n.d.";
+  if (p.category === "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g totali` : "quantità n.d."; }
+  if (p.unit === "pz") return `${p.qty} pz${p.grams ? ` · ${p.grams}g` : ""}`;
+  return p.qty ? `${p.qty}${p.unit === "g" ? "" : " "}${p.unit}` : "quantità n.d.";
 }
 function yieldText(p, ix, mode) {
   if (!(p.price > 0)) return "prezzo n.d.";
