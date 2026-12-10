@@ -187,3 +187,10 @@ test("sortProducts can reverse the order, missing data still last", () => {
   assert.deepStrictEqual(ids("value"), ["c", "a", "b"]);
   assert.deepStrictEqual(ids("price"), ["a", "c", "b"]);
 });
+
+test("sortProducts by name is alphabetical with numbers in order", () => {
+  const list = [p("a", { name: "Nuggets 20 pz" }), p("b", { name: "big Mac" }), p("c", { name: "Nuggets 6 pz" })];
+  const ids = reverse => L.sortProducts(list, "name", {}, reverse).map(x => x.id);
+  assert.deepStrictEqual(ids(false), ["b", "c", "a"]);
+  assert.deepStrictEqual(ids(true), ["a", "c", "b"]);
+});

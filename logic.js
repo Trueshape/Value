@@ -133,10 +133,11 @@ function makeProduct(f, id) {
 // Copy of the list with temporary prices {id: price|null}; null keeps the list price.
 const withPrices = (products, prices) => products.map(p => (prices[p.id] ? { ...p, price: prices[p.id] } : p));
 
-// "value": highest first; "price": cheapest first; reverse flips it; any other key keeps the list order. Missing data goes last.
+// "name": A to Z; "value": highest first; "price": cheapest first; reverse flips it; any other key keeps the list order. Missing data goes last.
 function sortProducts(items, key, vals, reverse = false) {
-  if (key !== "value" && key !== "price") return items;
   const dir = reverse ? -1 : 1;
+  if (key === "name") return [...items].sort((a, b) => dir * a.name.localeCompare(b.name, "it", { numeric: true }));
+  if (key !== "value" && key !== "price") return items;
   const rank = p => (key === "value" ? (vals[p.id] != null ? -vals[p.id] * dir : Infinity) : p.price > 0 ? p.price * dir : Infinity);
   return [...items].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
 }
