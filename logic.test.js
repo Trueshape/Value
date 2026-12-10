@@ -203,3 +203,12 @@ test("refreshWeights updates saved weights from the seed and keeps user data", (
   assert.strictEqual(out[1].grams, 109);
   assert.strictEqual(out[2].qty, 50);
 });
+
+test("setWeight changes grams and the change survives refreshWeights", () => {
+  const seed = [p("a", { qty: 232 }), p("n", { unit: "pz", qty: 6, grams: 109 })];
+  const a = L.setWeight(seed[0], 250), n = L.setWeight(seed[1], 120);
+  assert.strictEqual(a.qty, 250);
+  assert.deepStrictEqual([n.qty, n.grams], [6, 120]);
+  const out = L.refreshWeights([a, n], seed);
+  assert.deepStrictEqual([out[0].qty, out[1].grams], [250, 120]);
+});

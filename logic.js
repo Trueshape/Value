@@ -149,12 +149,15 @@ function valueHue(v, vals) {
   return below + above ? Math.round(120 * below / (below + above)) : 120;
 }
 
-// Weights can't be edited in the app, so saved lists take the current ones from the seed.
+// Copy of the product with a weight typed by the user (nuggets: total grams, not pieces).
+const setWeight = (p, value) => ({ ...p, [p.unit === "pz" ? "grams" : "qty"]: value, ownQty: true });
+
+// Saved lists take the current weights from the seed, except the ones the user changed.
 function refreshWeights(saved, seed) {
   const fresh = indexById(seed);
   return saved.map(p => {
     const s = fresh[p.id];
-    if (!s) return p;
+    if (!s || p.ownQty) return p;
     const out = { ...p };
     if ("qty" in s) out.qty = s.qty;
     if ("grams" in s) out.grams = s.grams;
@@ -163,4 +166,4 @@ function refreshWeights(saved, seed) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights };
+  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight };

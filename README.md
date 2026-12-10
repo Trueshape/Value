@@ -16,6 +16,7 @@ I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli
 
 ## Modifiche al listino
 
+- Doppio clic sul peso di un prodotto per correggerlo (Invio salva, Esc annulla).
 - Listino → quadretto **Aggiungi prodotto** per inserire prodotti o menu; quelli aggiunti da te si possono eliminare.
 - In Confronto libero **Tuo prezzo** vale solo per quel confronto: il prezzo vero si cambia in Listino.
 - L’occhio sbarrato a sinistra del nome nasconde un prodotto non più disponibile (da Listino e confronti). **Mostra tutti** (accanto al titolo) lo fa rivedere, e l’occhio aperto lo rimette.
