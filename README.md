@@ -18,3 +18,5 @@ I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli
 
 - Listino → **+ Aggiungi prodotto** per inserire prodotti o menu; quelli aggiunti da te si possono eliminare.
 - In Confronto libero il **prezzo di prova** vale solo per quel confronto: il prezzo vero si cambia in Listino.
+- Il tasto con l’occhio a sinistra del nome nasconde un prodotto dalla scheda Confronti (per quelli non più disponibili).
+- I riquadri in cima al Listino saltano alla categoria; ogni categoria si può ordinare per Value o per prezzo.

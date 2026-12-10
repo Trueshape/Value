@@ -153,3 +153,21 @@ test("withPrices applies temporary prices without touching the list", () => {
   assert.deepStrictEqual(tmp.map(x => x.price), [5, 3]);
   assert.strictEqual(list[0].price, 2);
 });
+
+test("autoPairs skips hidden products and picks the next closest", () => {
+  const list = [
+    p("m1", { category: "manzo", qty: 200 }), p("m2", { category: "manzo", qty: 100, hidden: true }),
+    p("b1", { brand: "bk", category: "manzo", qty: 210, hidden: true }),
+    p("b2", { brand: "bk", category: "manzo", qty: 300 }),
+  ];
+  assert.deepStrictEqual(L.autoPairs(list).map(x => [x.mcd.id, x.bk.id]), [["m1", "b2"]]);
+});
+
+test("sortProducts orders by Value (high first) or price (low first), missing last", () => {
+  const list = [p("a", { price: 3 }), p("b", { price: null }), p("c", { price: 1 })];
+  const vals = { a: 90, b: null, c: 40 };
+  const ids = key => L.sortProducts(list, key, vals).map(x => x.id);
+  assert.deepStrictEqual(ids("value"), ["a", "c", "b"]);
+  assert.deepStrictEqual(ids("price"), ["c", "a", "b"]);
+  assert.deepStrictEqual(ids(""), ["a", "b", "c"]);
+});

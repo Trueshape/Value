@@ -61,8 +61,9 @@ function autoPairs(products) {
   // Nuggets by pieces, menus by price (same tier: Big Mac menu vs Big King menu), the rest by grams.
   const size = p => (p.category === "nuggets" ? p.qty : p.category === "menu" ? p.price : gramsOf(p, byId)) || 0;
   const pairs = [];
-  for (const m of products.filter(p => p.brand === "mcd")) {
-    let cands = products.filter(p => p.brand === "bk" && p.category === m.category);
+  const shown = products.filter(p => !p.hidden); // hidden = no longer available
+  for (const m of shown.filter(p => p.brand === "mcd")) {
+    let cands = shown.filter(p => p.brand === "bk" && p.category === m.category);
     // Menus: prefer menus whose main item (first) has the same category, e.g. beef with beef.
     const mainCat = p => byId[(p.items || [])[0]]?.category;
     if (m.category === "menu" && cands.some(c => mainCat(c) === mainCat(m))) cands = cands.filter(c => mainCat(c) === mainCat(m));
@@ -132,5 +133,12 @@ function makeProduct(f, id) {
 // Copy of the list with temporary prices {id: price|null}; null keeps the list price.
 const withPrices = (products, prices) => products.map(p => (prices[p.id] ? { ...p, price: prices[p.id] } : p));
 
+// "value": highest first; "price": cheapest first; anything else keeps the list order. Missing data goes last.
+function sortProducts(items, key, vals) {
+  if (key !== "value" && key !== "price") return items;
+  const rank = p => (key === "value" ? (vals[p.id] != null ? -vals[p.id] : Infinity) : p.price > 0 ? p.price : Infinity);
+  return [...items].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
+}
+
 if (typeof module !== "undefined")
-  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices };
+  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts };
