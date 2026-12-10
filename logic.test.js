@@ -179,3 +179,11 @@ test("valueHue goes from red (worst) to green (best) by rank", () => {
   assert.strictEqual(L.valueHue(20, vals), 80);
   assert.strictEqual(L.valueHue(50, { a: 50 }), 120);
 });
+
+test("sortProducts can reverse the order, missing data still last", () => {
+  const list = [p("a", { price: 3 }), p("b", { price: null }), p("c", { price: 1 })];
+  const vals = { a: 90, b: null, c: 40 };
+  const ids = key => L.sortProducts(list, key, vals, true).map(x => x.id);
+  assert.deepStrictEqual(ids("value"), ["c", "a", "b"]);
+  assert.deepStrictEqual(ids("price"), ["a", "c", "b"]);
+});

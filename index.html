@@ -41,8 +41,9 @@
   .euro { display: flex; align-items: center; gap: 6px; }
   .euro::after { content: "€"; color: var(--muted); }
   .row.head { padding-top: 0; font-size: .75rem; color: var(--muted); }
-  .row.head span:nth-child(3) { text-align: center; }
-  .row.head span:nth-child(4) { text-align: right; }
+  .row.head button { padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+  .row.head button:nth-of-type(2) { text-align: right; }
+  .row.head button.on { color: var(--ink); font-weight: 700; }
   .hide { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
   .hide[aria-pressed="true"] { background: var(--line); color: var(--muted); }
   .hide svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -105,8 +106,6 @@
         <p class="msg" id="addmsg" role="status"></p>
       </form>
     </details>
-    <label for="sort">Ordina ogni categoria per</label>
-    <select id="sort"><option value="">Ordine predefinito</option><option value="value">Value (dal più alto)</option><option value="price">Prezzo (dal più basso)</option></select>
     <div id="rows"></div>
     <div class="tools">
       <button id="exp">Esporta</button>
@@ -207,12 +206,19 @@ function renderFreeResult() {
 }
 const EYE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 20 20 4"/></svg>`;
+// Sort chosen by clicking the column titles; applies inside every category.
+let sort = { key: "", reverse: false };
+// Column title button. Arrow shows the direction of the numbers: ↑ low to high, ↓ high to low.
+function sortTitle(key, label) {
+  const on = sort.key === key, up = (key === "price") !== sort.reverse;
+  return `<button data-sort="${key}" class="${on ? "on" : ""}">${label}${on ? (up ? " ↑" : " ↓") : ""}</button>`;
+}
 function renderList(vals, ix) {
   let html = "";
   for (const cat of Object.keys(CAT)) {
-    const items = sortProducts(products.filter(p => p.category === cat), document.getElementById("sort").value, vals);
+    const items = sortProducts(products.filter(p => p.category === cat), sort.key, vals, sort.reverse);
     if (!items.length) continue;
-    html += `<h2 id="cat-${cat}">${CAT[cat]}</h2><div class="card"><div class="row head"><span></span><span>Prodotto</span><span>Prezzo</span><span>Value</span></div>` + items.map(p => `<div class="row ${p.hidden ? "off" : ""}">
+    html += `<h2 id="cat-${cat}">${CAT[cat]}</h2><div class="card"><div class="row head"><span></span><span>Prodotto</span>${sortTitle("price", "Prezzo")}${sortTitle("value", "Value")}</div>` + items.map(p => `<div class="row ${p.hidden ? "off" : ""}">
       <button class="hide" data-hide="${esc(p.id)}" aria-pressed="${!!p.hidden}" aria-label="Nascondi ${esc(p.name)} dai confronti" title="${p.hidden ? "Nascosto dai confronti: tocca per mostrarlo" : "Nascondi dai confronti"}">${p.hidden ? EYE_OFF : EYE}</button>
       <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div>${p.id.startsWith("custom-") ? `<button class="del" data-del="${esc(p.id)}">Elimina</button>` : ""}</div>
       <div class="euro"><input type="text" inputmode="decimal" aria-label="Prezzo in euro ${esc(p.name)}" data-id="${esc(p.id)}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}"></div>
@@ -277,8 +283,18 @@ $("tiles").addEventListener("click", e => {
   const btn = e.target.closest("button");
   if (btn) $("cat-" + btn.dataset.cat)?.scrollIntoView({ behavior: "smooth" });
 });
-$("sort").addEventListener("change", render);
 $("rows").addEventListener("click", e => {
+  const title = e.target.closest("[data-sort]");
+  if (title) { // 1st click sorts, 2nd reverses, 3rd goes back to the default order
+    const key = title.dataset.sort, card = title.closest(".card"), cat = card.previousElementSibling.id;
+    const top = card.getBoundingClientRect().top;
+    sort = sort.key !== key ? { key, reverse: false } : !sort.reverse ? { key, reverse: true } : { key: "", reverse: false };
+    render();
+    const now = $(cat).nextElementSibling;
+    scrollBy(0, now.getBoundingClientRect().top - top);
+    now.querySelector(`[data-sort="${key}"]`).focus({ preventScroll: true });
+    return;
+  }
   const hide = e.target.closest("[data-hide]");
   if (hide) {
     const p = byId()[hide.dataset.hide];
