@@ -139,6 +139,7 @@
 <script src="logic.js"></script>
 <script>
 const KEY = "ffc-products";
+const FREE_KEY = "ffc-free"; // "bkId,mcdId" chosen in the free comparison
 const CAT = { manzo: "Panini manzo", pollo: "Panini pollo", altri: "Pesce, vegetariani e altro", nuggets: "Nuggets", patatine: "Patatine", contorni: "Contorni e snack", bevande: "Bevande", dolci: "Dolci", salse: "Salse", menu: "Menu" };
 const BRAND = { mcd: "McDonald's", bk: "Burger King" };
 const eur = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
@@ -200,7 +201,9 @@ function pairCard(a, b, vals, ix, list = products, editable = false) {
 
 function renderFree(vals, ix) {
   const fa = document.getElementById("fa"), fb = document.getElementById("fb");
-  const keep = [fa.value, fb.value];
+  // First render: the selects are still empty, so start from the saved choice.
+  const saved = (localStorage.getItem(FREE_KEY) || "").split(",");
+  const keep = [fa.value || saved[0], fb.value || saved[1]];
   const opts = (brand) => Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
     products.filter(p => p.category === c && p.brand === brand && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
       .map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
@@ -255,7 +258,10 @@ document.getElementById("fres").addEventListener("click", e => {
   c.top[i] = Math.min(5, Math.max(0, (c.top[i] || 0) + Number(btn.dataset.step)));
   renderFreeResult();
 });
-for (const id of ["fa", "fb"]) document.getElementById(id).addEventListener("change", renderFreeResult);
+for (const id of ["fa", "fb"]) document.getElementById(id).addEventListener("change", () => {
+  localStorage.setItem(FREE_KEY, [document.getElementById("fa").value, document.getElementById("fb").value].join(","));
+  renderFreeResult();
+});
 document.getElementById("fres").addEventListener("change", e => {
   if (!e.target.dataset.choice) return;
   choice(document.getElementById("fa").value)[e.target.dataset.choice] = Number(e.target.value);
