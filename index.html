@@ -10,7 +10,7 @@
   :root {
     color-scheme: dark;
     --bg: #101214; --card: #1c1f23; --ink: #f2f4f5; --muted: #98a0a8; --line: #30363d;
-    --mcd: #ff6b7d; --bk: #ff9a3d; --accent: #8ab4f8; --on-accent: #101214;
+    --mcd: #ff6b7d; --bk: #ff9a3d; --accent: #a9bacb; --on-accent: #101214;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
@@ -19,17 +19,16 @@
   h1 em { font-style: normal; color: var(--accent); }
   nav { position: sticky; top: 0; z-index: 2; background: var(--bg); display: flex; gap: 4px; padding: 8px 16px; max-width: 720px; margin: 0 auto; }
   nav button { flex: 1; padding: 10px 6px; border: 0; background: var(--card); border-radius: 99px; font-weight: 600; font: inherit; font-size: .9rem; color: var(--muted); cursor: pointer; }
-  nav button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+  nav button[aria-selected="true"] { background: var(--line); color: var(--ink); }
   main { max-width: 720px; margin: 0 auto; padding: 8px 16px 40px; }
   h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 20px 0 8px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
   .match { margin-bottom: 24px; }
   .pair { display: grid; gap: 8px; }
-  .side { background: var(--card); border: 2px solid transparent; border-radius: 22px; padding: 14px 16px 12px; }
-  .side.win { border-color: var(--accent); }
+  .side { background: var(--card); border: 1px solid transparent; border-radius: 22px; padding: 14px 16px 12px; }
+  .side.win { border-color: #a9bacb66; }
   .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .price { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .side.win .price { color: var(--accent); }
   .bar { height: 8px; border-radius: 9px; background: var(--line); margin: 10px 0 8px; overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 9px; background: var(--muted); }
   .side.win .bar i { background: var(--accent); }
@@ -37,8 +36,8 @@
   .brand.mcd { color: var(--mcd); } .brand.bk { color: var(--bk); }
   .name { font-weight: 600; margin: 2px 0 4px; }
   .meta { color: var(--muted); font-size: .85rem; }
-  .verdict { margin-top: 10px; padding: 8px 14px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: .9rem; font-weight: 600; text-align: center; }
-  .verdict.tie { background: var(--card); color: var(--ink); }
+  .verdict { margin-top: 8px; padding: 0 14px; color: var(--muted); font-size: .85rem; text-align: center; }
+  .verdict b { color: var(--ink); }
   .dot { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--muted); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
@@ -58,7 +57,7 @@
   .hide svg, .showall svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
   .tiles button { aspect-ratio: 1; max-height: 130px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
-  .tiles button[data-add] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .tiles button[data-add] { border-style: dashed; border-color: var(--accent); }
   .tiles span { font-size: 2rem; line-height: 1; }
   #rows h2 { scroll-margin-top: 70px; }
   .del { padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; color: var(--mcd); text-decoration: underline; cursor: pointer; }
