@@ -52,6 +52,8 @@
   .eur { position: relative; }
   .eur span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
   .eur input { padding-left: 28px; text-align: left; }
+  .pricein { width: 100%; font: inherit; font-size: 1.9rem; font-weight: 800; text-align: center; background: var(--bg); color: var(--ink); border: 1px solid var(--accent); border-radius: 8px; padding: 2px 4px; }
+  [data-slot] { cursor: pointer; }
   select optgroup { background: #2a2e34; color: var(--ink); font-weight: 700; font-style: normal; }
   .row.head { padding-top: 0; font-size: .75rem; color: var(--muted); }
   .row.head button { padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap; }
@@ -90,9 +92,7 @@
 <main>
   <section id="free">
     <label for="fa">Primo prodotto</label><select id="fa"></select>
-    <label for="pa">Tuo prezzo</label><div class="eur"><span>€</span><input type="text" inputmode="decimal" id="pa"></div>
     <label for="fb">Secondo prodotto</label><select id="fb"></select>
-    <label for="pb">Tuo prezzo</label><div class="eur"><span>€</span><input type="text" inputmode="decimal" id="pb"></div>
     <div id="fres" style="margin-top:12px"></div>
   </section>
   <section id="list" hidden>
@@ -167,7 +167,7 @@ function valueDot(id, vals) {
   return v == null ? `<span class="dot">n.d.</span>`
     : `<span class="dot" style="background:hsl(${valueHue(v, sameScale(id, vals, products))} 75% 30%)">${v}</span>`;
 }
-function side(p, r, vals, ix) {
+function side(p, r, vals, ix, slot = null) {
   let extra = "";
   if (p.category === "menu") { const s = menuSavings(p, ix); if (s != null) extra = `<div class="meta">${s >= 0 ? "risparmi" : "spendi in più"} ${eur(Math.abs(s))} sul separato</div>`; }
   const win = r.winner === p.id;
@@ -176,7 +176,7 @@ function side(p, r, vals, ix) {
   const bar = r.mode === "price" ? "" : `<div class="bar"><i style="width:${share.toFixed(1)}%"></i></div>`;
   return `<div class="side ${win ? "win" : ""}">
     <div class="line"><div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div></div>
-      <div class="price">${p.price > 0 ? eur(p.price) : "n.d."}</div></div>
+      <div class="price"${slot == null ? "" : ` data-slot="${slot}" role="button" tabindex="0" title="Tocca per provare un altro prezzo"`}>${p.price > 0 ? eur(p.price) : "n.d."}</div></div>
     ${bar}
     <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span title="Value">${valueDot(p.id, vals)}</span></div>${extra}</div>`;
 }
@@ -186,9 +186,9 @@ function verdict(a, b, r) {
   const what = { value: "quantità per euro", pieces: "pezzi per euro", price: "risparmio (solo prezzo, quantità non dichiarata)" }[r.mode];
   return `<div class="verdict">Conviene <b>${esc(w.name)}</b> (${BRAND[w.brand]}): +${Math.max(1, Math.round(r.diffPct))}% di ${what}</div>`;
 }
-function pairCard(a, b, vals, ix, list = products) {
+function pairCard(a, b, vals, ix, list = products, editable = false) {
   const r = compare(a, b, list);
-  return `<div class="match"><div class="pair">${side(a, r, vals, ix)}${side(b, r, vals, ix)}</div>${verdict(a, b, r)}</div>`;
+  return `<div class="match"><div class="pair">${side(a, r, vals, ix, editable ? 0 : null)}${side(b, r, vals, ix, editable ? 1 : null)}</div>${verdict(a, b, r)}</div>`;
 }
 
 function renderFree(vals, ix) {
@@ -204,6 +204,8 @@ function renderFree(vals, ix) {
   fb.value = pick(keep[1], "mcd");
   renderFreeResult();
 }
+// Trial price per slot (first, second); null = list price. Never saved to the list.
+let trial = [null, null];
 function renderFreeResult() {
   const ids = [document.getElementById("fa").value, document.getElementById("fb").value];
   const tmp = {}, current = byId();
@@ -211,16 +213,35 @@ function renderFreeResult() {
     document.getElementById("fres").innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
     return;
   }
-  ["pa", "pb"].forEach((id, i) => {
-    const inp = document.getElementById(id), price = parsePrice(inp.value), p = current[ids[i]];
-    inp.placeholder = p.price > 0 ? String(p.price).replace(".", ",") : "";
-    inp.classList.toggle("bad", inp.value.trim() !== "" && price == null);
-    if (price) tmp[ids[i]] = price;
-  });
+  trial.forEach((price, i) => { if (price) tmp[ids[i]] = price; });
   const list = withPrices(products, tmp), ix = indexById(list);
   document.getElementById("fres").innerHTML = ids[0] === ids[1] ? `<p class="meta">Scegli due prodotti diversi.</p>`
-    : pairCard(ix[ids[0]], ix[ids[1]], computeValues(list), ix, list);
+    : pairCard(ix[ids[0]], ix[ids[1]], computeValues(list), ix, list, true);
 }
+// Tap the big price to type a trial price; Enter or leaving the field applies it, Esc cancels.
+document.getElementById("fres").addEventListener("click", e => {
+  const el = e.target.closest("[data-slot]");
+  if (!el || el.querySelector("input")) return;
+  const slot = Number(el.dataset.slot), p = byId()[document.getElementById(slot ? "fb" : "fa").value];
+  const inp = document.createElement("input");
+  inp.type = "text"; inp.inputMode = "decimal"; inp.className = "pricein";
+  inp.value = trial[slot] ? String(trial[slot]).replace(".", ",") : "";
+  inp.placeholder = p.price > 0 ? String(p.price).replace(".", ",") : "";
+  inp.setAttribute("aria-label", "Prezzo di prova per " + p.name);
+  el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
+  let cancelled = false;
+  inp.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") cancelled = true;
+    if (ev.key === "Enter" || ev.key === "Escape") inp.blur();
+  });
+  inp.addEventListener("blur", () => {
+    if (!cancelled) {
+      const v = inp.value.trim() === "" ? null : parsePrice(inp.value);
+      if (inp.value.trim() === "" || v != null) trial[slot] = v;
+    }
+    renderFreeResult();
+  });
+});
 const EYE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 20 20 4"/></svg>`;
 // Sort chosen by clicking the column titles; applies inside every category.
@@ -258,10 +279,7 @@ document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("cli
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
 }));
-for (const [sel, price] of [["fa", "pa"], ["fb", "pb"]]) {
-  document.getElementById(sel).addEventListener("change", () => { document.getElementById(price).value = ""; renderFreeResult(); });
-  document.getElementById(price).addEventListener("input", renderFreeResult);
-}
+["fa", "fb"].forEach((sel, slot) => document.getElementById(sel).addEventListener("change", () => { trial[slot] = null; renderFreeResult(); }));
 
 const $ = id => document.getElementById(id);
 const options = obj => Object.entries(obj).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
