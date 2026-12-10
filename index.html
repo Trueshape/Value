@@ -255,6 +255,7 @@ document.getElementById("fres").addEventListener("click", e => {
   c.top[i] = Math.min(5, Math.max(0, (c.top[i] || 0) + Number(btn.dataset.step)));
   renderFreeResult();
 });
+for (const id of ["fa", "fb"]) document.getElementById(id).addEventListener("change", renderFreeResult);
 document.getElementById("fres").addEventListener("change", e => {
   if (!e.target.dataset.choice) return;
   choice(document.getElementById("fa").value)[e.target.dataset.choice] = Number(e.target.value);
