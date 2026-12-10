@@ -146,7 +146,7 @@ function yieldText(p, ix, mode) {
   if (!(p.price > 0)) return "prezzo n.d.";
   if (mode === "pieces") return `${num(p.qty / p.price)} pz/€`;
   const g = gramsOf(p, ix);
-  return g ? `${num(g / p.price)} ${p.unit === "ml" ? "ml" : "g"}/€` : "solo prezzo";
+  return g ? `${num(g / p.price)}${p.unit === "ml" ? " ml" : "g"}/€` : "solo prezzo";
 }
 function valueDot(id, vals) {
   const v = vals[id];
