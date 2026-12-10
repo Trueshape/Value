@@ -41,6 +41,7 @@
   .dot { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--muted); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
   .pickrow { display: flex; gap: 8px; margin-bottom: 6px; }
+  .pickrow .pickcat { flex: 0 0 40%; }
   .pickrow button { flex: none; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
   .pickrow button { width: 44px; height: 44px; font-size: 1.2rem; line-height: 1; padding: 0; }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
@@ -206,20 +207,25 @@ function pairCard(a, b, vals, ix, list = products, editable = false) {
 const savedPicks = (localStorage.getItem(FREE_KEY) || "").split(",");
 const picked = { bk: (savedPicks[0] || "").split("+"), mcd: (savedPicks[1] || "").split("+") };
 const savePicks = () => localStorage.setItem(FREE_KEY, `${picked.bk.join("+")},${picked.mcd.join("+")}`);
+// Two steps per product: category first, then the product in that category.
+const visibleIn = (brand, cat) => products.filter(p => p.brand === brand && p.category === cat && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }));
 function renderPicks(brand) {
   const ix = byId();
   const kept = picked[brand].filter(id => ix[id] && !ix[id].hidden && ix[id].brand === brand);
   const first = (products.find(p => p.brand === brand && !p.hidden) || {}).id;
   picked[brand] = kept.length ? kept : first ? [first] : [];
-  const opts = Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
-    products.filter(p => p.category === c && p.brand === brand && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
-      .map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
+  const cats = Object.keys(CAT).filter(c => visibleIn(brand, c).length);
   const box = document.getElementById("picks-" + brand);
-  box.innerHTML = (picked[brand].length ? picked[brand] : [""]).map((id, i) =>
-    `<div class="pickrow"><select data-brand="${brand}" data-n="${i}"${i ? ` aria-label="${BRAND[brand]}, prodotto ${i + 1}"` : ` id="${brand === "bk" ? "fa" : "fb"}"`}>${opts}</select>` +
-    (picked[brand].length > 1 ? `<button type="button" data-remove="${brand}" data-n="${i}" aria-label="Togli il prodotto ${i + 1}">×</button>` : "") +
-    (i === picked[brand].length - 1 ? `<button type="button" data-add="${brand}" aria-label="Aggiungi un prodotto ${BRAND[brand]}">+</button>` : "") + `</div>`).join("");
-  box.querySelectorAll("select").forEach((s, i) => s.value = picked[brand][i] ?? "");
+  box.innerHTML = (picked[brand].length ? picked[brand] : [""]).map((id, i) => {
+    const cat = ix[id]?.category || cats[0];
+    const catSel = `<select class="pickcat" data-cat="${brand}" data-n="${i}" aria-label="${BRAND[brand]}, categoria ${i + 1}">` +
+      cats.map(c => `<option value="${c}"${c === cat ? " selected" : ""}>${CAT[c]}</option>`).join("") + `</select>`;
+    const prodSel = `<select data-brand="${brand}" data-n="${i}"${i ? ` aria-label="${BRAND[brand]}, prodotto ${i + 1}"` : ` id="${brand === "bk" ? "fa" : "fb"}"`}>` +
+      visibleIn(brand, cat).map(p => `<option value="${esc(p.id)}"${p.id === id ? " selected" : ""}>${esc(p.name)}</option>`).join("") + `</select>`;
+    return `<div class="pickrow">${catSel}${prodSel}` +
+      (picked[brand].length > 1 ? `<button type="button" data-remove="${brand}" data-n="${i}" aria-label="Togli il prodotto ${i + 1}">×</button>` : "") +
+      (i === picked[brand].length - 1 ? `<button type="button" data-add="${brand}" aria-label="Aggiungi un prodotto ${BRAND[brand]}">+</button>` : "") + `</div>`;
+  }).join("");
 }
 function renderFree() {
   renderPicks("bk"); renderPicks("mcd");
@@ -302,6 +308,12 @@ document.getElementById("fres").addEventListener("click", e => {
   renderFreeResult();
 });
 document.getElementById("free").addEventListener("change", e => {
+  if (e.target.dataset.cat) { // a new category: its first product
+    const brand = e.target.dataset.cat, n = Number(e.target.dataset.n);
+    picked[brand][n] = (visibleIn(brand, e.target.value)[0] || {}).id;
+    savePicks(); renderPicks(brand); renderFreeResult();
+    return;
+  }
   const { brand, n } = e.target.dataset;
   if (!brand) return;
   picked[brand][n] = e.target.value;
