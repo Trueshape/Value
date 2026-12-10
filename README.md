@@ -21,3 +21,7 @@ I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli
 - In Confronto libero **Tuo prezzo** vale solo per quel confronto: il prezzo vero si cambia in Listino.
 - L’occhio sbarrato a sinistra del nome nasconde un prodotto non più disponibile (da Listino e confronti). **Mostra tutti** (in alto nel Listino, sulla riga della prima categoria) lo fa rivedere, e l’occhio aperto lo rimette.
 - I riquadri in cima al Listino saltano alla categoria; cliccando **Prodotto**, **Prezzo** o **Value** si ordina dentro ogni categoria (un altro clic inverte l'ordine).
+
+## Pesi stimati
+
+I pesi con `*` (lista `ESTIMATED_WEIGHTS` in `data.js`) non sono stati trovati in una fonte: vanno verificati.

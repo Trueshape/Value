@@ -176,3 +176,6 @@ return [
 })();
 
 if (typeof module !== "undefined") module.exports = { SEED_PRODUCTS };
+
+// Weights not found in a source (estimated): shown with an asterisk in the app.
+const ESTIMATED_WEIGHTS = ["mcd-grancrispy", "mcd-smoky", "mcd-bigtasty", "mcd-bigtastybacon", "mcd-mysel-bbq", "mcd-mysel-asiago", "mcd-mysel-pecorino", "mcd-tastywrap", "mcd-crispywrap", "mcd-granmcchicken", "mcd-mccrunchy", "mcd-grancrispy-ch", "mcd-wrap-parm", "mcd-wrap-grana", "mcd-crispychwrap", "bk-bbqwrap", "bk-chroyale", "bk-chroyale-cheese", "bk-grillwrap", "bk-veggie", "bk-nug6", "bk-nug9", "bk-nug20"];
