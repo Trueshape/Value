@@ -254,3 +254,15 @@ test("basketTotal sums price and grams and weighs the Value by price", () => {
   assert.deepStrictEqual(L.basketTotal([a, b, b], { a: 40, b: 80 }, ix), { price: 10, grams: 1000, value: 56 });
   assert.deepStrictEqual(L.basketTotal([a, { ...b, qty: null }], { a: 40, b: null }, { a, b: { ...b, qty: null } }), { price: 8, grams: null, value: null });
 });
+
+test("parseImport rejects negative or zero prices and quantities", () => {
+  const base = [{ id: "mcd-a", brand: "mcd", name: "A", category: "manzo", unit: "g", qty: 100, price: 5 },
+    { id: "bk-b", brand: "bk", name: "B", category: "manzo", unit: "g", qty: 100, price: 3 }];
+  assert.doesNotThrow(() => L.parseImport(JSON.stringify(base)));
+  for (const field of ["qty", "price"]) {
+    for (const bad of [-100, 0]) {
+      const data = base.map((p, i) => (i ? { ...p, [field]: bad } : p));
+      assert.throws(() => L.parseImport(JSON.stringify(data)), /non valido/);
+    }
+  }
+});

@@ -112,7 +112,7 @@ function menuSavings(menu, byId) {
 }
 
 const CATEGORIES = ["manzo", "pollo", "altri", "nuggets", "patatine", "contorni", "bevande", "dolci", "salse", "menu"];
-const numOrNull = v => v == null || (typeof v === "number" && Number.isFinite(v));
+const numOrNull = v => v == null || (typeof v === "number" && Number.isFinite(v) && v > 0);
 
 // Validates everything the UI renders or computes on, so a bad file can never be saved.
 function parseImport(text) {

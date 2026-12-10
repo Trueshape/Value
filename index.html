@@ -306,7 +306,7 @@ document.getElementById("free").addEventListener("click", e => {
   const add = e.target.closest("[data-add]"), remove = e.target.closest("[data-remove]");
   if (!add && !remove) return;
   const brand = add ? add.dataset.add : remove.dataset.remove;
-  if (add) picked[brand].push(picked[brand].at(-1));
+  if (add) { if (picked[brand].length) picked[brand].push(picked[brand].at(-1)); }
   else picked[brand].splice(Number(remove.dataset.n), 1);
   savePicks(); renderPicks(brand); renderFreeResult();
 });
