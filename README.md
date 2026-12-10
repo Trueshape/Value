@@ -1,6 +1,6 @@
 # Fastfood compare
 
-Web app che confronta prodotti McDonald's e Burger King Italia per **quantità per euro** e dà a ogni prodotto un **Value da 0 a 100** (100 = più grammi per euro di tutto il listino; ml contati come grammi; nuggets vs nuggets in pezzi per euro).
+Web app che confronta prodotti McDonald's e Burger King Italia per **quantità per euro** e dà a ogni prodotto un **Value da 0 a 100** (due scale separate, **cibo** e **bevande**: 100 = più grammi, o ml, per euro della propria scala; nuggets vs nuggets in pezzi per euro).
 
 I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella scheda Listino.
 

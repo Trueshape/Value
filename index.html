@@ -159,7 +159,7 @@ function yieldText(p, ix, mode) {
 function valueDot(id, vals) {
   const v = vals[id];
   return v == null ? `<span class="dot">n.d.</span>`
-    : `<span class="dot" style="background:hsl(${valueHue(v, vals)} 75% 30%)">${v}</span>`;
+    : `<span class="dot" style="background:hsl(${valueHue(v, sameScale(id, vals, products))} 75% 30%)">${v}</span>`;
 }
 function side(p, r, vals, ix) {
   let extra = "";

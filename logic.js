@@ -28,13 +28,23 @@ function gramsPerEuro(p, byId) {
 
 const indexById = products => Object.fromEntries(products.map(p => [p.id, p]));
 
+// Drinks and food are scored separately, otherwise water (100) flattens every food score.
+const isDrink = p => p.category === "bevande";
+
 function computeValues(products) {
   const byId = indexById(products);
   const yields = products.map(p => gramsPerEuro(p, byId));
-  const best = Math.max(0, ...yields.filter(y => y != null));
+  const best = drink => Math.max(0, ...yields.filter((y, i) => y != null && isDrink(products[i]) === drink));
+  const bestDrink = best(true), bestFood = best(false);
   const out = {};
-  products.forEach((p, i) => { out[p.id] = yields[i] != null && best > 0 ? Math.round(100 * yields[i] / best) : null; });
+  products.forEach((p, i) => { out[p.id] = yields[i] != null ? Math.round(100 * yields[i] / (isDrink(p) ? bestDrink : bestFood)) : null; });
   return out;
+}
+
+// The scores that share the scale of this product (used to rank its color).
+function sameScale(id, vals, products) {
+  const byId = indexById(products), drink = isDrink(byId[id]);
+  return Object.fromEntries(Object.entries(vals).filter(([k]) => byId[k] && isDrink(byId[k]) === drink));
 }
 
 // Returns {winner: id|null, mode, diffPct}. Higher yield wins; with mode "price" the cheaper wins.
@@ -142,7 +152,7 @@ function sortProducts(items, key, vals, reverse = false) {
   return [...items].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
 }
 
-// Hue 0 (red, least convenient) to 120 (green, most). By rank, because one outlier (water = 100) would turn everything else red.
+// Hue 0 (red, least convenient) to 120 (green, most). By rank, so one outlier doesn't turn everything else red.
 function valueHue(v, vals) {
   const all = Object.values(vals).filter(x => x != null);
   const below = all.filter(x => x < v).length, above = all.filter(x => x > v).length;
@@ -166,4 +176,4 @@ function refreshWeights(saved, seed) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight };
+  module.exports = { parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };

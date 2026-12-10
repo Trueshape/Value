@@ -212,3 +212,10 @@ test("setWeight changes grams and the change survives refreshWeights", () => {
   const out = L.refreshWeights([a, n], seed);
   assert.deepStrictEqual([out[0].qty, out[1].grams], [250, 120]);
 });
+
+test("drinks and food have separate Value scales", () => {
+  const list = [p("water", { qty: 500 }), p("cola", { qty: 250 }), p("big", { category: "manzo", qty: 60 }), p("small", { category: "manzo", qty: 30 })];
+  const v = L.computeValues(list);
+  assert.deepStrictEqual(v, { water: 100, cola: 50, big: 100, small: 50 });
+  assert.deepStrictEqual(L.sameScale("small", v, list), { big: 100, small: 50 });
+});
