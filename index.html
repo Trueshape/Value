@@ -10,7 +10,7 @@
   :root {
     color-scheme: dark;
     --bg: #101214; --card: #1c1f23; --ink: #f2f4f5; --muted: #98a0a8; --line: #30363d;
-    --mcd: #ff6b7d; --bk: #ff9a3d; --accent: #c6f432; --on-accent: #101214;
+    --mcd: #ff6b7d; --bk: #ff9a3d; --accent: #8ab4f8; --on-accent: #101214;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
@@ -26,7 +26,7 @@
   .match { margin-bottom: 24px; }
   .pair { display: grid; gap: 8px; }
   .side { background: var(--card); border: 2px solid transparent; border-radius: 22px; padding: 14px 16px 12px; }
-  .side.win { border-color: var(--accent); box-shadow: 0 0 24px #c6f43233; }
+  .side.win { border-color: var(--accent); }
   .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .price { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .side.win .price { color: var(--accent); }
