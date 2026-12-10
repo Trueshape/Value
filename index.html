@@ -33,7 +33,7 @@
   .meta { color: var(--muted); font-size: .85rem; }
   .verdict { margin-top: 10px; font-size: .9rem; text-align: center; }
   .verdict b { color: var(--win); }
-  .value { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  .value { margin-top: 8px; }
   .dot { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--muted); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
@@ -161,9 +161,8 @@ function side(p, r, vals, ix) {
     <div class="brand ${p.brand}">${BRAND[p.brand]}</div>
     <div class="name">${esc(p.name)}</div>
     <div class="price">${p.price > 0 ? eur(p.price) : "n.d."}</div>
-    <div class="meta">${qtyText(p, ix)}</div>
-    <div class="meta">${yieldText(p, ix, r.mode)}</div>${extra}
-    <div class="value">${valueDot(p.id, vals)} Value</div></div>`;
+    <div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div>${extra}
+    <div class="value" title="Value">${valueDot(p.id, vals)}</div></div>`;
 }
 function verdict(a, b, r) {
   if (!r.winner) return `<div class="verdict">Pari</div>`;
