@@ -1,37 +1,176 @@
-// Seed price list: indicative Italian prices and declared/estimated weights. Verify in the apps.
+// Seed price list. Prices: McDonald's from an in-restaurant guide (Rome, May 2025, joydellavita.com);
+// Burger King from piattiit.com (Oct 2026) and prezzi-mondiali.it (Dec 2026). Weights are estimates
+// from European nutrition tables. Everything is indicative: verify in the apps.
 // unit: "g" grams, "ml" millilitres, "pz" pieces (nuggets also carry "grams").
-const SEED_PRODUCTS = [
-  // McDonald's
-  { id: "mcd-bigmac", brand: "mcd", name: "Big Mac", category: "manzo", qty: 219, unit: "g", price: 5.90 },
-  { id: "mcd-cheese", brand: "mcd", name: "Cheeseburger", category: "manzo", qty: 116, unit: "g", price: 2.20 },
-  { id: "mcd-crispy", brand: "mcd", name: "Crispy McBacon", category: "manzo", qty: 186, unit: "g", price: 6.10 },
-  { id: "mcd-mcchicken", brand: "mcd", name: "McChicken", category: "pollo", qty: 173, unit: "g", price: 5.60 },
-  { id: "mcd-nug6", brand: "mcd", name: "Chicken McNuggets 6 pz", category: "nuggets", qty: 6, grams: 96, unit: "pz", price: 5.20 },
-  { id: "mcd-nug9", brand: "mcd", name: "Chicken McNuggets 9 pz", category: "nuggets", qty: 9, grams: 145, unit: "pz", price: 6.90 },
-  { id: "mcd-fries-m", brand: "mcd", name: "Patatine medie", category: "patatine", qty: 114, unit: "g", price: 3.10 },
-  { id: "mcd-fries-l", brand: "mcd", name: "Patatine grandi", category: "patatine", qty: 150, unit: "g", price: 3.60 },
-  { id: "mcd-coke-m", brand: "mcd", name: "Coca-Cola media", category: "bevande", qty: 400, unit: "ml", price: 2.80 },
-  { id: "mcd-coke-l", brand: "mcd", name: "Coca-Cola grande", category: "bevande", qty: 500, unit: "ml", price: 3.20 },
-  { id: "mcd-mcflurry", brand: "mcd", name: "McFlurry", category: "dolci", qty: 180, unit: "g", price: 3.70 },
-  { id: "mcd-sauce", brand: "mcd", name: "Salsa (bustina)", category: "salse", qty: 25, unit: "g", price: 0.50 },
-  { id: "mcd-menu-bigmac", brand: "mcd", name: "Menu Big Mac medio", category: "menu", items: ["mcd-bigmac", "mcd-fries-m", "mcd-coke-m"], unit: "g", price: 9.40 },
-  { id: "mcd-menu-mcchicken", brand: "mcd", name: "Menu McChicken medio", category: "menu", items: ["mcd-mcchicken", "mcd-fries-m", "mcd-coke-m"], unit: "g", price: 9.10 },
+// Menus: sandwich + medium fries + medium Coca-Cola (assumed composition).
+const SEED_PRODUCTS = (() => {
+const m = (id, name, category, qty, price, unit = "g") => ({ id: "mcd-" + id, brand: "mcd", name, category, qty, unit, price });
+const b = (id, name, category, qty, price, unit = "g") => ({ id: "bk-" + id, brand: "bk", name, category, qty, unit, price });
+const nug = (brand, id, name, pcs, grams, price) => ({ id: brand + "-" + id, brand, name, category: "nuggets", qty: pcs, grams, unit: "pz", price });
+const menu = (brand, main, name, price) => {
+  const side = brand === "mcd" ? ["mcd-fries-m", "mcd-coke-m"] : ["bk-fries-m", "bk-coke-m"];
+  return { id: `${brand}-menu-${main}`, brand, name, category: "menu", items: [`${brand}-${main}`, ...side], unit: "g", price };
+};
 
-  // Burger King
-  { id: "bk-whopper", brand: "bk", name: "Whopper", category: "manzo", qty: 270, unit: "g", price: 6.50 },
-  { id: "bk-whopperjr", brand: "bk", name: "Whopper Junior", category: "manzo", qty: 150, unit: "g", price: 3.90 },
-  { id: "bk-cheese", brand: "bk", name: "Cheeseburger", category: "manzo", qty: 120, unit: "g", price: 2.10 },
-  { id: "bk-chroyale", brand: "bk", name: "Chicken Royale", category: "pollo", qty: 210, unit: "g", price: 6.20 },
-  { id: "bk-nug6", brand: "bk", name: "Chicken Nuggets 6 pz", category: "nuggets", qty: 6, grams: 100, unit: "pz", price: 4.90 },
-  { id: "bk-nug9", brand: "bk", name: "Chicken Nuggets 9 pz", category: "nuggets", qty: 9, grams: 150, unit: "pz", price: 6.50 },
-  { id: "bk-fries-m", brand: "bk", name: "Patatine medie", category: "patatine", qty: 116, unit: "g", price: 3.20 },
-  { id: "bk-fries-l", brand: "bk", name: "Patatine grandi", category: "patatine", qty: 154, unit: "g", price: 3.70 },
-  { id: "bk-coke-m", brand: "bk", name: "Coca-Cola media", category: "bevande", qty: 400, unit: "ml", price: 2.90 },
-  { id: "bk-coke-l", brand: "bk", name: "Coca-Cola grande", category: "bevande", qty: 500, unit: "ml", price: 3.30 },
-  { id: "bk-sundae", brand: "bk", name: "Sundae", category: "dolci", qty: null, unit: "g", price: 2.90 },
-  { id: "bk-sauce", brand: "bk", name: "Salsa (bustina)", category: "salse", qty: 25, unit: "g", price: 0.60 },
-  { id: "bk-menu-whopper", brand: "bk", name: "Menu Whopper medio", category: "menu", items: ["bk-whopper", "bk-fries-m", "bk-coke-m"], unit: "g", price: 9.90 },
-  { id: "bk-menu-chroyale", brand: "bk", name: "Menu Chicken Royale medio", category: "menu", items: ["bk-chroyale", "bk-fries-m", "bk-coke-m"], unit: "g", price: 9.70 },
+return [
+  // McDonald's — beef
+  m("hamburger", "Hamburger", "manzo", 100, 1.80),
+  m("cheese", "Cheeseburger", "manzo", 114, 2.00),
+  m("dblcheese", "Double Cheeseburger", "manzo", 165, 3.70),
+  m("bigmac", "Big Mac", "manzo", 219, 6.50),
+  m("crispy", "Crispy McBacon", "manzo", 190, 6.90),
+  m("grancrispy", "Gran Crispy McBacon", "manzo", 260, 7.90),
+  m("smoky", "Smoky Gran Crispy McBacon", "manzo", 270, 8.20),
+  m("bigtasty", "Big Tasty", "manzo", 335, 7.90),
+  m("bigtastybacon", "Big Tasty Bacon", "manzo", 345, 8.30),
+  m("mysel-bbq", "My Selection BBQ", "manzo", 280, 8.50),
+  m("mysel-asiago", "My Selection Asiago DOP & Bacon", "manzo", 280, 8.50),
+  m("mysel-pecorino", "My Selection Pecorino Toscano DOP", "manzo", 270, 8.40),
+  m("tastywrap", "Tasty McWrap", "manzo", 250, 7.90),
+  m("crispywrap", "Crispy McWrap", "manzo", 260, 8.00),
+  // McDonald's — chicken
+  m("chickenburger", "Chickenburger", "pollo", 125, 2.00),
+  m("dblchickenbbq", "Double Chicken BBQ", "pollo", 170, 3.70),
+  m("mcchicken", "McChicken", "pollo", 190, 6.50),
+  m("granmcchicken", "Gran McChicken", "pollo", 245, 7.70),
+  m("mccrunchy", "McCrunchy Chicken", "pollo", 210, 7.10),
+  m("grancrispy-ch", "Gran Crispy McBacon Chicken", "pollo", 255, 7.90),
+  m("wrap-parm", "McWrap Pollo Croccante e Parmigiano", "pollo", 240, 7.30),
+  m("wrap-grana", "McWrap Pollo Croccante e Grana Padano", "pollo", 240, 7.70),
+  m("crispychwrap", "Crispy Chicken McWrap", "pollo", 250, 7.70),
+  // McDonald's — fish, veg, other
+  m("fof", "Filet-O-Fish", "altri", 140, 3.70),
+  m("fofdeluxe", "Filet-O-Fish Deluxe", "altri", 170, 4.10),
+  m("glutenfree", "Burger senza glutine Schär", "altri", 130, 4.40),
+  m("mctoast", "McToast", "altri", 100, 2.00),
+  m("mcmuffin", "McMuffin Bacon & Egg", "altri", 130, 3.20),
+  // McDonald's — nuggets
+  nug("mcd", "nug4", "Chicken McNuggets 4 pz", 4, 64, 4.40),
+  nug("mcd", "nug6", "Chicken McNuggets 6 pz", 6, 96, 5.50),
+  nug("mcd", "nug9", "Chicken McNuggets 9 pz", 9, 144, 7.00),
+  nug("mcd", "nug20", "Chicken McNuggets 20 pz", 20, 320, 13.10),
+  nug("mcd", "spicy6", "Spicy McNuggets 6 pz", 6, 96, 5.50),
+  nug("mcd", "spicy9", "Spicy McNuggets 9 pz", 9, 144, 7.00),
+  // McDonald's — fries and sides
+  m("fries-s", "Patatine regolari", "patatine", 80, 2.90),
+  m("fries-m", "Patatine medie", "patatine", 114, 3.90),
+  m("fries-l", "Patatine grandi", "patatine", 150, 4.30),
+  m("ricche", "Le Ricche Fries Cheese&Bacon", "patatine", 180, 5.20),
+  m("ricche-cheddar", "Le Ricche Fries Cheddar", "patatine", 170, 5.00),
+  m("carrots", "Carotine baby", "contorni", 80, 1.10),
+  m("pepite", "Pepite Asiago e Speck", "contorni", null, 3.00),
+  m("salad-green", "Insalata verde con pomodori", "contorni", 100, 3.10),
+  m("salad-mix", "Insalata mista", "contorni", 200, 5.20),
+  m("salad-chicken", "Insalata Pollo Croccante e Grana", "contorni", 300, 8.30),
+  // McDonald's — drinks
+  m("coke-m", "Coca-Cola media", "bevande", 400, 3.30, "ml"),
+  m("water", "Acqua frizzante", "bevande", 500, 1.50, "ml"),
+  m("juice", "Succo di frutta", "bevande", 200, 2.50, "ml"),
+  // McDonald's — desserts
+  m("mcflurry", "McFlurry", "dolci", 180, 3.90),
+  m("muffin", "Muffin cioccolato", "dolci", 110, 1.70),
+  m("muffin-nutella", "Muffin con Nutella", "dolci", 120, 2.40),
+  m("donut", "Donut", "dolci", 70, 2.10),
+  m("brownie", "Brownie", "dolci", 70, 2.50),
+  m("cake", "Torta cioccolato multistrato", "dolci", 100, 3.20),
+  m("croissant", "Croissant vuoto", "dolci", 55, 1.20),
+  m("croissant-fill", "Croissant farcito", "dolci", 75, 1.40),
+  m("macaron6", "6 Macaron", "dolci", 72, 5.00),
+  // McDonald's — sauces
+  m("sauce", "Salsa (bustina)", "salse", 25, 0.50),
+  // McDonald's — menus
+  menu("mcd", "dblcheese", "McMenu Double Cheeseburger", 6.90),
+  menu("mcd", "dblchickenbbq", "McMenu Double Chicken BBQ", 6.90),
+  menu("mcd", "fof", "McMenu Filet-O-Fish", 6.90),
+  menu("mcd", "fofdeluxe", "McMenu Filet-O-Fish Deluxe", 7.30),
+  menu("mcd", "bigmac", "McMenu Big Mac", 9.60),
+  menu("mcd", "mcchicken", "McMenu McChicken", 9.60),
+  menu("mcd", "crispy", "McMenu Crispy McBacon", 9.70),
+  menu("mcd", "mccrunchy", "McMenu McCrunchy Chicken", 10.20),
+  menu("mcd", "granmcchicken", "McMenu Gran McChicken", 10.40),
+  menu("mcd", "tastywrap", "McMenu Tasty McWrap", 10.30),
+  menu("mcd", "bigtasty", "McMenu Big Tasty", 10.70),
+  menu("mcd", "crispywrap", "McMenu Crispy McWrap", 10.70),
+  menu("mcd", "grancrispy", "McMenu Gran Crispy McBacon", 11.00),
+  menu("mcd", "bigtastybacon", "McMenu Big Tasty Bacon", 11.20),
+  menu("mcd", "mysel-bbq", "McMenu My Selection BBQ", 12.20),
+  menu("mcd", "nug6", "McMenu 6 Chicken McNuggets", 9.30),
+
+  // Burger King — beef
+  b("hamburger", "Hamburger", "manzo", 105, 2.99),
+  b("cheese", "Cheeseburger", "manzo", 117, 3.49),
+  b("dblcheese", "Double Cheeseburger", "manzo", 165, 4.49),
+  b("rodeo", "Rodeo Burger", "manzo", 130, 4.99),
+  b("whopperjr", "Whopper Junior", "manzo", 150, 4.49),
+  b("whopper", "Whopper", "manzo", 290, 6.49),
+  b("whopper-cheese", "Whopper con formaggio", "manzo", 315, 6.99),
+  b("dblwhopper", "Double Whopper", "manzo", 380, 7.99),
+  b("dblwhopper-cheese", "Double Whopper con formaggio", "manzo", 405, 8.49),
+  b("texas", "Texas Double Whopper", "manzo", 400, 8.99),
+  b("bigking", "Big King", "manzo", 200, 6.29),
+  b("bigkingxxl", "Big King XXL", "manzo", 330, 7.99),
+  b("steakhouse", "Steakhouse", "manzo", 280, 8.49),
+  b("baconking", "Bacon King", "manzo", 310, 9.49),
+  b("kingbang", "King Bang Burger", "manzo", 270, 7.60),
+  b("bbqwrap", "BBQ Beef Wrap", "manzo", 200, 5.60),
+  // Burger King — chicken
+  b("crispych", "Crispy Chicken", "pollo", 180, 5.49),
+  b("chroyale", "Chicken Royale", "pollo", 215, 5.99),
+  b("chroyale-cheese", "Chicken Royale con formaggio", "pollo", 230, 6.49),
+  b("grillwrap", "Wrap di pollo grigliato", "pollo", 200, 6.10),
+  // Burger King — veg, other
+  b("plantwhopper", "Plant Based Whopper", "altri", 280, 7.29),
+  b("veggie", "Veggie Burger", "altri", 180, 5.79),
+  b("kingtoast", "King Toast", "altri", 110, 2.00),
+  // Burger King — nuggets
+  nug("bk", "nug6", "King Nuggets 6 pz", 6, 102, 3.99),
+  nug("bk", "nug9", "King Nuggets 9 pz", 9, 153, 5.29),
+  nug("bk", "nug20", "King Nuggets 20 pz", 20, 340, 9.99),
+  nug("bk", "plantnug6", "Plant Based Nuggets 6 pz", 6, 100, 5.40),
+  // Burger King — fries and sides
+  b("fries-s", "Patatine piccole", "patatine", 74, 2.49),
+  b("fries-m", "Patatine medie", "patatine", 116, 3.29),
+  b("fries-l", "Patatine grandi", "patatine", 154, 3.99),
+  b("twister", "Twister Fries", "patatine", 130, 3.60),
+  b("baconfries", "Bacon King Fries", "patatine", 170, 4.10),
+  b("onion6", "Onion Rings 6 pz", "contorni", 72, 3.49),
+  b("onion12", "Onion Rings 12 pz", "contorni", 144, 5.49),
+  b("mozzarella", "Mozzarella Sticks", "contorni", 100, 4.49),
+  b("chili6", "Chili Cheese Bites 6 pz", "contorni", 100, 3.80),
+  b("chili9", "Chili Cheese Bites 9 pz", "contorni", 150, 4.80),
+  b("wings4", "Chicken Wings 4 pz", "contorni", 120, 3.90),
+  b("wings8", "Chicken Wings 8 pz", "contorni", 240, 6.30),
+  b("salad-mix", "Insalata mista", "contorni", 200, 4.99),
+  b("salad-caesar", "Insalata Caesar con pollo", "contorni", 250, 6.49),
+  // Burger King — drinks
+  b("coke-m", "Coca-Cola media", "bevande", 450, 2.99, "ml"),
+  b("water", "Acqua naturale", "bevande", 500, 1.99, "ml"),
+  b("juice", "Succo d'arancia", "bevande", 180, 2.79, "ml"),
+  b("espresso", "Caffè espresso", "bevande", 30, 1.49, "ml"),
+  b("cappuccino", "Cappuccino", "bevande", 150, 2.29, "ml"),
+  // Burger King — desserts
+  b("sundae", "Sundae", "dolci", 150, 2.99),
+  b("cone", "Cono gelato", "dolci", 90, 1.49),
+  b("kingfusion", "King Fusion", "dolci", 170, 3.00),
+  b("muffin", "Muffin cioccolato", "dolci", 110, 2.49),
+  b("donut", "Donut", "dolci", 70, 1.99),
+  b("brownie", "Brownie", "dolci", 70, 3.29),
+  b("cheesecake", "Cheesecake", "dolci", 100, 3.49),
+  // Burger King — sauces
+  b("sauce", "Salsa (bustina)", "salse", 25, 0.38),
+  // Burger King — menus
+  menu("bk", "dblcheese", "Menu Double Cheeseburger", 8.10),
+  menu("bk", "crispych", "Menu Crispy Chicken", 7.60),
+  menu("bk", "whopperjr", "Menu Whopper Junior", 7.99),
+  menu("bk", "chroyale", "Menu Chicken Royale", 9.49),
+  menu("bk", "plantwhopper", "Menu Plant Based Whopper", 9.50),
+  menu("bk", "bigking", "Menu Big King", 9.79),
+  menu("bk", "whopper", "Menu Whopper", 9.99),
+  menu("bk", "bigkingxxl", "Menu Big King XXL", 10.50),
+  menu("bk", "baconking", "Menu Bacon King", 10.70),
+  menu("bk", "dblwhopper", "Menu Double Whopper", 11.49),
+  menu("bk", "nug9", "Menu King Nuggets 9 pz", 8.79),
 ];
+})();
 
 if (typeof module !== "undefined") module.exports = { SEED_PRODUCTS };

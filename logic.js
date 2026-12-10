@@ -58,7 +58,8 @@ function compare(a, b, products) {
 
 function autoPairs(products) {
   const byId = indexById(products);
-  const size = p => (p.category === "nuggets" ? p.qty : gramsOf(p, byId)) || 0;
+  // Nuggets by pieces, menus by price (same tier: Big Mac menu vs Big King menu), the rest by grams.
+  const size = p => (p.category === "nuggets" ? p.qty : p.category === "menu" ? p.price : gramsOf(p, byId)) || 0;
   const pairs = [];
   for (const m of products.filter(p => p.brand === "mcd")) {
     let cands = products.filter(p => p.brand === "bk" && p.category === m.category);
@@ -81,7 +82,7 @@ function menuSavings(menu, byId) {
   return Math.round((sum - menu.price) * 100) / 100;
 }
 
-const CATEGORIES = ["manzo", "pollo", "nuggets", "patatine", "bevande", "dolci", "salse", "menu"];
+const CATEGORIES = ["manzo", "pollo", "altri", "nuggets", "patatine", "contorni", "bevande", "dolci", "salse", "menu"];
 const numOrNull = v => v == null || (typeof v === "number" && Number.isFinite(v));
 
 // Validates everything the UI renders or computes on, so a bad file can never be saved.

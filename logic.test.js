@@ -119,3 +119,15 @@ test("parseImport rejects unsafe or inconsistent data", () => {
   assert.strictEqual(L.parseImport(bad(d => { d.push(p("m", { category: "menu", items: ["a"] })); })).length, 3);
   assert.strictEqual(L.parseImport(bad(d => { d[0].qty = null; })).length, 2);
 });
+
+test("menus pair by nearest menu price, not by total weight", () => {
+  const list = [
+    p("bigmac", { category: "manzo", qty: 219 }), p("fm", { category: "patatine", qty: 114 }), p("cm", { unit: "ml", qty: 400 }),
+    p("dc", { brand: "bk", category: "manzo", qty: 165 }), p("wh", { brand: "bk", category: "manzo", qty: 290 }),
+    p("bf", { brand: "bk", category: "patatine", qty: 116 }), p("bc", { brand: "bk", unit: "ml", qty: 450 }),
+    p("mm", { category: "menu", items: ["bigmac", "fm", "cm"], price: 9.6 }),
+    p("mdc", { brand: "bk", category: "menu", items: ["dc", "bf", "bc"], price: 8.1 }),
+    p("mwh", { brand: "bk", category: "menu", items: ["wh", "bf", "bc"], price: 9.99 }),
+  ];
+  assert.strictEqual(L.autoPairs(list).find(x => x.mcd.id === "mm").bk.id, "mwh");
+});

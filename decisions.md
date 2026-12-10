@@ -7,3 +7,6 @@
 2026-12-10 — Nuggets: pezzi/€ tra nuggets, grammi per Value e confronti misti — i pezzi non sono confrontabili con g/ml
 2026-12-10 — Menu abbinati prima per categoria del panino, poi per peso — evitava Menu Big Mac vs Menu Chicken Royale
 2026-12-10 — Logica in logic.js separata da index.html — per poterla testare con node --test
+2026-12-10 — Listino allargato a 138 prodotti: prezzi McDonald's da guida in ristorante (Roma, maggio 2025), Burger King da piattiit.com (ott 2026) e prezzi-mondiali.it (dic 2026); pesi stimati — nessuna fonte ufficiale di prezzi o pesi leggibile in automatico (FatSecret rifiuta)
+2026-12-10 — Menu abbinati per prezzo del menu più vicino (stesso tipo di panino) — col peso totale vinceva la bibita, col peso del panino Big Mac finiva contro Double Cheeseburger
+2026-12-10 — Nuove categorie 'altri' (pesce, vegetariani, toast) e 'contorni' (snack, insalate) — servivano per i prodotti nuovi

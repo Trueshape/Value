@@ -50,7 +50,7 @@
 <body>
 <header>
   <h1>Fastfood compare</h1>
-  <p class="note">McDonald's vs Burger King: chi dà più quantità per euro. Prezzi indicativi, verificali nell'app e correggili in Listino.</p>
+  <p class="note">McDonald's vs Burger King: chi dà più quantità per euro. Prezzi indicativi da guide online (McDonald's 2025, Burger King 2026) e pesi stimati: verificali nell'app e correggili in Listino.</p>
 </header>
 <nav role="tablist">
   <button role="tab" data-tab="pairs" aria-selected="true">Confronti</button>
@@ -79,7 +79,7 @@
 <script src="logic.js"></script>
 <script>
 const KEY = "ffc-products";
-const CAT = { manzo: "Panini manzo", pollo: "Panini pollo", nuggets: "Nuggets", patatine: "Patatine", bevande: "Bevande", dolci: "Dolci", salse: "Salse", menu: "Menu" };
+const CAT = { manzo: "Panini manzo", pollo: "Panini pollo", altri: "Pesce, vegetariani e altro", nuggets: "Nuggets", patatine: "Patatine", contorni: "Contorni e snack", bevande: "Bevande", dolci: "Dolci", salse: "Salse", menu: "Menu" };
 const BRAND = { mcd: "McDonald's", bk: "Burger King" };
 const eur = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
 const num = n => n.toLocaleString("it-IT", { maximumFractionDigits: n < 10 ? 2 : 0 });
