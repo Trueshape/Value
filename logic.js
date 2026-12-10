@@ -177,7 +177,7 @@ function refreshWeights(saved, seed) {
   return saved.map(p => {
     const s = fresh[p.id];
     if (!s || p.ownQty) return p;
-    const out = { ...p };
+    const out = { ...p, name: s.name };
     if ("qty" in s) out.qty = s.qty;
     if ("grams" in s) out.grams = s.grams;
     return out;

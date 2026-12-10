@@ -156,10 +156,10 @@ const byId = () => Object.fromEntries(products.map(p => [p.id, p]));
 
 function qtyText(p, ix) {
   const s = qtyBase(p, ix);
-  return ESTIMATED_WEIGHTS.includes(p.id) ? s + "*" : s;
+  return p.extra || ESTIMATED_WEIGHTS.includes(p.id) ? s + "*" : s;
 }
 function qtyBase(p, ix) {
-  if (p.extra && p.category !== "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g con extra*` : "quantità n.d."; }
+  if (p.extra && p.category !== "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g con extra` : "quantità n.d."; }
   if (p.category === "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g totali` : "quantità n.d."; }
   if (p.unit === "pz") return `${p.qty} pz${p.grams ? ` · ${p.grams}g` : ""}`;
   return p.qty ? `${p.qty}${p.unit === "g" ? "" : " "}${p.unit}` : "quantità n.d.";
@@ -235,17 +235,20 @@ function picksFor(id) {
   const c = chosen[id];
   if (!c) return [];
   const pick = ([, price, grams], n) => ({ price, grams, n });
-  return [...BK_TOPPINGS.map((t, i) => pick(t, c.top[i] || 0)), pick(BK_SIDES[c.side], 1), pick(BK_DRINKS[c.drink], 1)]
+  return [...toppingsOf(byId()[id]).map(([name, price], i) => pick([name, price, BK_TOPPING_GRAMS[name]], c.top[i] || 0)), pick(BK_SIDES[c.side], 1), pick(BK_DRINKS[c.drink], 1)]
     .filter(x => x.price || x.grams);
 }
+// A menu offers the toppings of its sandwich.
+const toppingsOf = p => BK_EXTRAS[p.category === "menu" ? p.items[0] : p.id] || [];
 function extrasPanel(p) {
-  if (p.brand !== "bk" || !["manzo", "pollo", "altri", "menu"].includes(p.category) || !(p.price > 0)) return "";
+  const toppings = toppingsOf(p);
+  if (p.brand !== "bk" || !(p.category === "menu" || toppings.length) || !(p.price > 0)) return "";
   const c = choice(p.id), plus = n => (n ? ` +${eur(n)}` : "");
   const select = (key, label, list) => `<label for="x-${key}">${label}</label><select id="x-${key}" data-choice="${key}">` +
     list.map(([name, price], i) => `<option value="${i}"${c[key] === i ? " selected" : ""}>${name}${plus(price)}</option>`).join("") + `</select>`;
   return `<details class="card" id="extras"${extrasOpen ? " open" : ""}><summary>Aggiungi extra a ${esc(p.name)}</summary>
     ${p.category === "menu" ? select("side", "Snack del menu", BK_SIDES) + select("drink", "Bibita del menu", BK_DRINKS) : ""}
-    <div class="toppings">${BK_TOPPINGS.map(([name, price], i) => `<div class="topping"><span>${name} <span class="meta">${plus(price)}</span></span>
+    <div class="toppings">${toppings.map(([name, price], i) => `<div class="topping"><span>${name} <span class="meta">${plus(price)}</span></span>
       <button data-top="${i}" data-step="-1" aria-label="Togli ${name}"${c.top[i] ? "" : " disabled"}>−</button><b>${c.top[i] || 0}</b>
       <button data-top="${i}" data-step="1" aria-label="Aggiungi ${name}"${c.top[i] >= 5 ? " disabled" : ""}>+</button></div>`).join("")}</div>
     <p class="meta">* I grammi degli extra sono stimati.</p></details>`;
