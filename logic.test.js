@@ -194,3 +194,12 @@ test("sortProducts by name is alphabetical with numbers in order", () => {
   assert.deepStrictEqual(ids(false), ["b", "c", "a"]);
   assert.deepStrictEqual(ids(true), ["a", "c", "b"]);
 });
+
+test("refreshWeights updates saved weights from the seed and keeps user data", () => {
+  const seed = [p("a", { qty: 232 }), p("n", { unit: "pz", qty: 6, grams: 109 })];
+  const saved = [p("a", { qty: 219, price: 9, hidden: true }), p("n", { unit: "pz", qty: 6, grams: 96 }), p("custom-1", { qty: 50 })];
+  const out = L.refreshWeights(saved, seed);
+  assert.deepStrictEqual([out[0].qty, out[0].price, out[0].hidden], [232, 9, true]);
+  assert.strictEqual(out[1].grams, 109);
+  assert.strictEqual(out[2].qty, 50);
+});

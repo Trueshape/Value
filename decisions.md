@@ -11,3 +11,4 @@
 2026-12-10 — Menu abbinati per prezzo del menu più vicino (stesso tipo di panino) — col peso totale vinceva la bibita, col peso del panino Big Mac finiva contro Double Cheeseburger
 2026-12-10 — Nuove categorie 'altri' (pesce, vegetariani, toast) e 'contorni' (snack, insalate) — servivano per i prodotti nuovi
 2026-12-10 — Prezzo di prova in Confronto libero mai salvato; elimina disponibile solo per i prodotti aggiunti dall'utente — il listino iniziale si recupera con Ripristina
+2026-12-10 — Pesi di panini principali, patatine e McNuggets presi da tabelle (burgerking.ee, McDonald's Germania via calorieorder.com, nutrola.app); le liste salvate li ricevono all'avvio — le stime erano sbagliate; mcdonalds.it rifiuta la lettura e i PDF di Burger King Italia non riportano pesi

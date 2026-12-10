@@ -127,7 +127,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 let products = load();
 function load() {
-  try { const s = localStorage.getItem(KEY); if (s) return parseImport(s); } catch (e) {} // invalid saved data → seed
+  try { const s = localStorage.getItem(KEY); if (s) return refreshWeights(parseImport(s), SEED_PRODUCTS); } catch (e) {} // invalid saved data → seed
   return structuredClone(SEED_PRODUCTS);
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(products)); }
@@ -284,8 +284,8 @@ $("addform").addEventListener("submit", e => {
   $("addmsg").textContent = `Aggiunto: ${p.name}.`;
 });
 // Big tiles to jump to a group of categories: [icon, label, first category of the group].
-const GROUPS = [["🍔", "Panini", "manzo"], ["🍗", "Nuggets", "nuggets"], ["🍟", "Contorni", "patatine"], ["🥤", "Bevande", "bevande"],
-  ["🍦", "Dolci", "dolci"], ["🥫", "Salse", "salse"], ["🍱", "Menu", "menu"]];
+const GROUPS = [["🍱", "Menu", "menu"], ["🍔", "Panini", "manzo"], ["🍗", "Nuggets", "nuggets"], ["🍟", "Snack", "patatine"], ["🥤", "Bevande", "bevande"],
+  ["🍦", "Dolci", "dolci"], ["🥫", "Salse", "salse"]];
 $("tiles").innerHTML = GROUPS.map(([icon, label, cat]) => `<button data-cat="${cat}"><span aria-hidden="true">${icon}</span>${label}</button>`).join("") + `<button data-add><span aria-hidden="true">➕</span>Aggiungi prodotto</button>`;
 $("tiles").addEventListener("click", e => {
   const btn = e.target.closest("button");
