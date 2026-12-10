@@ -246,3 +246,11 @@ test("refreshWeights appends seed products missing from a saved list", () => {
   const out = refreshWeights(saved, [{ id: "a", qty: 2, price: 1 }, { id: "b", qty: 3, price: 4 }]);
   assert.deepStrictEqual(out.map(p => [p.id, p.qty, p.price]), [["a", 2, 5], ["b", 3, 4]]);
 });
+
+test("basketTotal sums price and grams and weighs the Value by price", () => {
+  const a = p("a", { category: "manzo", qty: 200, price: 6 });
+  const b = p("b", { category: "bevande", qty: 400, price: 2 });
+  const ix = { a, b };
+  assert.deepStrictEqual(L.basketTotal([a, b, b], { a: 40, b: 80 }, ix), { price: 10, grams: 1000, value: 56 });
+  assert.deepStrictEqual(L.basketTotal([a, { ...b, qty: null }], { a: 40, b: null }, { a, b: { ...b, qty: null } }), { price: 8, grams: null, value: null });
+});

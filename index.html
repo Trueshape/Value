@@ -40,6 +40,10 @@
   .verdict b { color: var(--ink); }
   .dot { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--muted); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+  .pickrow { display: flex; gap: 8px; margin-bottom: 6px; }
+  .pickrow button, .addpick { flex: none; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .pickrow button { width: 44px; }
+  .addpick { padding: 8px 12px; font-size: .85rem; }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
   .row { display: grid; grid-template-columns: 34px 1fr 104px 44px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
@@ -96,8 +100,10 @@
 </nav>
 <main>
   <section id="free">
-    <label for="fa">Burger King</label><select id="fa"></select>
-    <label for="fb">McDonald's</label><select id="fb"></select>
+    <label for="fa">Burger King</label><div id="picks-bk"></div>
+    <button type="button" class="addpick" data-add="bk">+ Aggiungi prodotto Burger King</button>
+    <label for="fb">McDonald's</label><div id="picks-mcd"></div>
+    <button type="button" class="addpick" data-add="mcd">+ Aggiungi prodotto McDonald's</button>
     <div id="fres" style="margin-top:12px"></div>
   </section>
   <section id="list" hidden>
@@ -139,7 +145,7 @@
 <script src="logic.js"></script>
 <script>
 const KEY = "ffc-products";
-const FREE_KEY = "ffc-free"; // "bkId,mcdId" chosen in the free comparison
+const FREE_KEY = "ffc-free"; // "bkId+bkId,mcdId" chosen in the free comparison
 const CAT = { manzo: "Panini manzo", pollo: "Panini pollo", altri: "Pesce, vegetariani e altro", nuggets: "Nuggets", patatine: "Patatine", contorni: "Contorni e snack", bevande: "Bevande", dolci: "Dolci", salse: "Salse", menu: "Menu" };
 const BRAND = { mcd: "McDonald's", bk: "Burger King" };
 const eur = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
@@ -199,37 +205,67 @@ function pairCard(a, b, vals, ix, list = products, editable = false) {
   return `<div class="match"><div class="pair">${side(a, r, vals, ix, editable ? 0 : null)}${side(b, r, vals, ix, editable ? 1 : null)}</div>${verdict(a, b, r)}</div>`;
 }
 
-function renderFree(vals, ix) {
-  const fa = document.getElementById("fa"), fb = document.getElementById("fb");
-  // First render: the selects are still empty, so start from the saved choice.
-  const saved = (localStorage.getItem(FREE_KEY) || "").split(",");
-  const keep = [fa.value || saved[0], fb.value || saved[1]];
-  const opts = (brand) => Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
+// Products chosen for each brand in the free comparison: more than one = a multiple purchase.
+const savedPicks = (localStorage.getItem(FREE_KEY) || "").split(",");
+const picked = { bk: (savedPicks[0] || "").split("+"), mcd: (savedPicks[1] || "").split("+") };
+const savePicks = () => localStorage.setItem(FREE_KEY, `${picked.bk.join("+")},${picked.mcd.join("+")}`);
+function renderPicks(brand) {
+  const ix = byId();
+  const kept = picked[brand].filter(id => ix[id] && !ix[id].hidden && ix[id].brand === brand);
+  const first = (products.find(p => p.brand === brand && !p.hidden) || {}).id;
+  picked[brand] = kept.length ? kept : first ? [first] : [];
+  const opts = Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
     products.filter(p => p.category === c && p.brand === brand && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
       .map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
-  fa.innerHTML = opts("bk");
-  fb.innerHTML = opts("mcd");
-  const pick = (id, brand) => (ix[id] && !ix[id].hidden && ix[id].brand === brand ? id : (products.find(p => p.brand === brand && !p.hidden) || {}).id ?? "");
-  fa.value = pick(keep[0], "bk");
-  fb.value = pick(keep[1], "mcd");
+  const box = document.getElementById("picks-" + brand);
+  box.innerHTML = (picked[brand].length ? picked[brand] : [""]).map((id, i) =>
+    `<div class="pickrow"><select data-brand="${brand}" data-n="${i}"${i ? ` aria-label="${BRAND[brand]}, prodotto ${i + 1}"` : ` id="${brand === "bk" ? "fa" : "fb"}"`}>${opts}</select>` +
+    (picked[brand].length > 1 ? `<button type="button" data-remove="${brand}" data-n="${i}" aria-label="Togli il prodotto ${i + 1}">×</button>` : "") + `</div>`).join("");
+  box.querySelectorAll("select").forEach((s, i) => s.value = picked[brand][i] ?? "");
+}
+function renderFree() {
+  renderPicks("bk"); renderPicks("mcd");
   renderFreeResult();
 }
 function renderFreeResult() {
-  const ids = [document.getElementById("fa").value, document.getElementById("fb").value];
-  const current = byId();
-  if (!current[ids[0]] || !current[ids[1]]) {
-    document.getElementById("fres").innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
+  const current = byId(), out = document.getElementById("fres");
+  if (!picked.bk.length || !picked.mcd.length) {
+    out.innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
     return;
   }
-  const base = current[ids[0]];
-  const a = withExtras(base, picksFor(base.id));
-  const list = products.map(p => (p.id === a.id ? a : p)), ix = { ...current, [a.id]: a };
-  document.getElementById("fres").innerHTML = ids[0] === ids[1] ? `<p class="meta">Scegli due prodotti diversi.</p>`
-    : pairCard(a, ix[ids[1]], computeValues(list), ix, list, true) + extrasPanel(base);
+  const withMine = id => withExtras(current[id], picksFor(id));
+  const bk = picked.bk.map(withMine), mcd = picked.mcd.map(id => current[id]);
+  const changed = Object.fromEntries(bk.map(p => [p.id, p]));
+  const list = products.map(p => changed[p.id] || p), ix = { ...current, ...changed };
+  const vals = computeValues(list);
+  const panels = [...new Set(picked.bk)].map(id => extrasPanel(current[id])).join("");
+  out.innerHTML = (bk.length === 1 && mcd.length === 1 ? pairCard(bk[0], mcd[0], vals, ix, list, true) : basketCard(bk, mcd, vals, ix)) + panels;
+}
+// Two multiple purchases side by side: the higher Value wins; without weights, the cheaper one.
+function basketCard(bk, mcd, vals, ix) {
+  const sides = [["bk", bk], ["mcd", mcd]].map(([brand, items]) => ({ brand, items, ...basketTotal(items, vals, ix) }));
+  const byValue = sides.every(s => s.value != null);
+  const score = s => (byValue ? s.value : s.price ? 1 / s.price : null);
+  const [a, b] = sides.map(score);
+  const win = a == null || b == null || a === b ? null : sides[a > b ? 0 : 1];
+  const diff = win ? Math.max(1, Math.round((Math.max(a, b) / Math.min(a, b) - 1) * 100)) : 0;
+  const dot = s => s.value == null ? `<span class="dot">n.d.</span>`
+    : `<span class="dot" style="background:hsl(${valueHue(s.value, sameScale(s.items[0].id, vals, products))} 75% 30%)">${s.value}</span>`;
+  const cards = sides.map(s => {
+    const star = s.items.some(p => p.extra || ESTIMATED_WEIGHTS.includes(p.id)) ? "*" : "";
+    const qty = s.grams && s.price ? `${num(s.grams)}g totali${star} · ${num(s.grams / s.price)}g/€` : "quantità n.d.";
+    const bar = byValue ? `<div class="bar"><i style="width:${!win || win === s ? 100 : (100 * Math.min(a, b) / Math.max(a, b)).toFixed(1)}%"></i></div>` : "";
+    return `<div class="side ${win === s ? "win" : ""}">
+      <div class="line"><div><div class="brand ${s.brand}">${BRAND[s.brand]}</div><div class="name">${s.items.map(p => esc(p.name)).join(" + ")}</div></div>
+        <div class="price">${s.price ? eur(s.price) : "n.d."}</div></div>
+      ${bar}<div class="line"><div class="meta">${qty}</div><span title="Value">${dot(s)}</span></div></div>`;
+  }).join("");
+  const text = !win ? "Pari" : `Conviene <b>${BRAND[win.brand]}</b>: +${diff}% di ${byValue ? "Value" : "risparmio (solo prezzo, quantità non dichiarata)"}`;
+  return `<div class="match"><div class="pair">${cards}</div><div class="verdict">${text}</div></div>`;
 }
 // Toppings, side and drink chosen for each Burger King product; kept until the page is reloaded.
 const chosen = {};
-let extrasOpen = false;
+const extrasOpen = new Set();
 const choice = id => (chosen[id] ||= { top: {}, side: 0, drink: 0 });
 function picksFor(id) {
   const c = chosen[id];
@@ -244,9 +280,9 @@ function extrasPanel(p) {
   const toppings = toppingsOf(p);
   if (p.brand !== "bk" || !(p.category === "menu" || toppings.length) || !(p.price > 0)) return "";
   const c = choice(p.id), plus = n => (n ? ` +${eur(n)}` : "");
-  const select = (key, label, list) => `<label for="x-${key}">${label}</label><select id="x-${key}" data-choice="${key}">` +
+  const select = (key, label, list) => `<label for="x-${key}-${esc(p.id)}">${label}</label><select id="x-${key}-${esc(p.id)}" data-choice="${key}">` +
     list.map(([name, price], i) => `<option value="${i}"${c[key] === i ? " selected" : ""}>${name}${plus(price)}</option>`).join("") + `</select>`;
-  return `<details class="card" id="extras"${extrasOpen ? " open" : ""}><summary>Aggiungi extra a ${esc(p.name)}</summary>
+  return `<details class="card extras" data-product="${esc(p.id)}"${extrasOpen.has(p.id) ? " open" : ""}><summary>Aggiungi extra a ${esc(p.name)}</summary>
     ${p.category === "menu" ? select("side", "Snack del menu", BK_SIDES) + select("drink", "Bibita del menu", BK_DRINKS) : ""}
     <div class="toppings">${toppings.map(([name, price], i) => `<div class="topping"><span>${name} <span class="meta">${plus(price)}</span></span>
       <button data-top="${i}" data-step="-1" aria-label="Togli ${name}"${c.top[i] ? "" : " disabled"}>−</button><b>${c.top[i] || 0}</b>
@@ -254,20 +290,31 @@ function extrasPanel(p) {
     <p class="meta">* I grammi degli extra sono stimati.</p></details>`;
 }
 document.getElementById("fres").addEventListener("click", e => {
-  if (e.target.closest("#extras summary")) { extrasOpen = !e.target.closest("#extras").open; return; }
+  const panel = e.target.closest(".extras");
+  if (e.target.closest(".extras summary")) { extrasOpen[panel.open ? "delete" : "add"](panel.dataset.product); return; }
   const btn = e.target.closest("[data-top]");
   if (!btn) return;
-  const c = choice(document.getElementById("fa").value), i = btn.dataset.top;
+  const c = choice(panel.dataset.product), i = btn.dataset.top;
   c.top[i] = Math.min(5, Math.max(0, (c.top[i] || 0) + Number(btn.dataset.step)));
   renderFreeResult();
 });
-for (const id of ["fa", "fb"]) document.getElementById(id).addEventListener("change", () => {
-  localStorage.setItem(FREE_KEY, [document.getElementById("fa").value, document.getElementById("fb").value].join(","));
-  renderFreeResult();
+document.getElementById("free").addEventListener("change", e => {
+  const { brand, n } = e.target.dataset;
+  if (!brand) return;
+  picked[brand][n] = e.target.value;
+  savePicks(); renderFreeResult();
+});
+document.getElementById("free").addEventListener("click", e => {
+  const add = e.target.closest("[data-add]"), remove = e.target.closest("[data-remove]");
+  if (!add && !remove) return;
+  const brand = add ? add.dataset.add : remove.dataset.remove;
+  if (add) picked[brand].push(picked[brand].at(-1));
+  else picked[brand].splice(Number(remove.dataset.n), 1);
+  savePicks(); renderPicks(brand); renderFreeResult();
 });
 document.getElementById("fres").addEventListener("change", e => {
   if (!e.target.dataset.choice) return;
-  choice(document.getElementById("fa").value)[e.target.dataset.choice] = Number(e.target.value);
+  choice(e.target.closest(".extras").dataset.product)[e.target.dataset.choice] = Number(e.target.value);
   renderFreeResult();
 });
 // Tap the big price to change it: the new price is saved in the list too. Enter or leaving the field applies it, Esc cancels.
@@ -322,7 +369,7 @@ function renderList(vals, ix) {
 }
 function render() {
   const vals = computeValues(products), ix = byId();
-  renderFree(vals, ix); renderList(vals, ix);
+  renderFree(); renderList(vals, ix);
 }
 
 document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => {

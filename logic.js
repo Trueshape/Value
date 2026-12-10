@@ -29,6 +29,16 @@ function withExtras(p, picks) {
   return { ...p, price: Math.round((p.price + total("price")) * 100) / 100, addGrams: total("grams"), extra: true };
 }
 
+// Several products bought together: totals, and a Value weighted by what each one costs.
+function basketTotal(items, vals, byId) {
+  const sum = f => items.reduce((s, p) => s + f(p), 0);
+  const priced = items.every(p => p.price > 0);
+  const price = priced ? Math.round(sum(p => p.price) * 100) / 100 : null;
+  const grams = items.every(p => gramsOf(p, byId) != null) ? sum(p => gramsOf(p, byId)) : null;
+  const value = priced && items.every(p => vals[p.id] != null) ? Math.round(sum(p => vals[p.id] * p.price) / price) : null;
+  return { price, grams, value };
+}
+
 function gramsPerEuro(p, byId) {
   const g = gramsOf(p, byId);
   return g != null && p.price > 0 ? g / p.price : null;
@@ -185,4 +195,4 @@ function refreshWeights(saved, seed) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { basketTotal, withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
