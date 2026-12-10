@@ -61,7 +61,10 @@ function autoPairs(products) {
   const size = p => (p.category === "nuggets" ? p.qty : gramsOf(p, byId)) || 0;
   const pairs = [];
   for (const m of products.filter(p => p.brand === "mcd")) {
-    const cands = products.filter(p => p.brand === "bk" && p.category === m.category);
+    let cands = products.filter(p => p.brand === "bk" && p.category === m.category);
+    // Menus: prefer menus whose main item (first) has the same category, e.g. beef with beef.
+    const mainCat = p => byId[(p.items || [])[0]]?.category;
+    if (m.category === "menu" && cands.some(c => mainCat(c) === mainCat(m))) cands = cands.filter(c => mainCat(c) === mainCat(m));
     if (!cands.length) continue;
     const bk = cands.reduce((best, c) => (Math.abs(size(c) - size(m)) < Math.abs(size(best) - size(m)) ? c : best));
     pairs.push({ category: m.category, mcd: m, bk });

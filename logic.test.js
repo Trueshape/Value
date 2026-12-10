@@ -91,3 +91,14 @@ test("seed list has unique ids and valid menu items", () => {
     for (const id of m.items) assert.ok(ids.includes(id), id);
   assert.doesNotThrow(() => L.parseImport(JSON.stringify(SEED_PRODUCTS)));
 });
+
+test("menus pair with a menu whose main item has the same category", () => {
+  const list = [
+    p("m", { category: "manzo", qty: 200 }), p("mc", { category: "pollo", qty: 170 }),
+    p("w", { brand: "bk", category: "manzo", qty: 270 }), p("c", { brand: "bk", category: "pollo", qty: 200 }),
+    p("mm", { category: "menu", items: ["m"] }),
+    p("bw", { brand: "bk", category: "menu", items: ["w"] }), p("bc", { brand: "bk", category: "menu", items: ["c"] }),
+  ];
+  const pair = L.autoPairs(list).find(x => x.mcd.id === "mm");
+  assert.strictEqual(pair.bk.id, "bw");
+});

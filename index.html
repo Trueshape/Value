@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<!-- Fastfood compare UI: tabs Confronti / Confronto libero / Listino. Logic in logic.js, seed in data.js. -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fastfood compare</title>
+<style>
+  :root {
+    --bg: #f6f4f0; --card: #fff; --ink: #1d1b18; --muted: #6b665e; --line: #e4dfd6;
+    --mcd: #c8102e; --bk: #d96a00; --win: #1f7a4d; --win-bg: #e6f4ec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 20px 16px 8px; max-width: 720px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
+  .note { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
+  nav { position: sticky; top: 0; z-index: 2; background: var(--bg); display: flex; gap: 4px; padding: 8px 16px; max-width: 720px; margin: 0 auto; }
+  nav button { flex: 1; padding: 10px 6px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; font: inherit; font-size: .9rem; color: var(--muted); cursor: pointer; }
+  nav button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 16px 40px; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 20px 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .side { padding: 8px; border-radius: 10px; border: 1px solid transparent; }
+  .side.win { background: var(--win-bg); border-color: #b9e0c9; }
+  .brand { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .brand.mcd { color: var(--mcd); } .brand.bk { color: var(--bk); }
+  .name { font-weight: 600; margin: 2px 0 4px; }
+  .meta { color: var(--muted); font-size: .85rem; }
+  .verdict { margin-top: 8px; font-size: .9rem; }
+  .verdict b { color: var(--win); }
+  .value { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .85rem; }
+  .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--win); }
+  select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+  .row { display: grid; grid-template-columns: 1fr 88px 52px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row input { padding: 8px; text-align: right; }
+  .row input.bad { border-color: var(--mcd); }
+  .score { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .tools button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font: inherit; cursor: pointer; }
+  .msg { font-size: .85rem; margin-top: 8px; }
+  [hidden] { display: none !important; }
+  @media (min-width: 720px) { .row { grid-template-columns: 1fr 110px 60px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fastfood compare</h1>
+  <p class="note">McDonald's vs Burger King: chi dà più quantità per euro. Prezzi indicativi, verificali nell'app e correggili in Listino.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="pairs" aria-selected="true">Confronti</button>
+  <button role="tab" data-tab="free" aria-selected="false">Confronto libero</button>
+  <button role="tab" data-tab="list" aria-selected="false">Listino</button>
+</nav>
+<main>
+  <section id="pairs"></section>
+  <section id="free" hidden>
+    <label for="fa">Primo prodotto</label><select id="fa"></select>
+    <label for="fb">Secondo prodotto</label><select id="fb"></select>
+    <div id="fres" style="margin-top:12px"></div>
+  </section>
+  <section id="list" hidden>
+    <div id="rows"></div>
+    <div class="tools">
+      <button id="exp">Esporta</button>
+      <button id="imp">Importa</button>
+      <button id="rst">Ripristina listino</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+</main>
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script>
+const KEY = "ffc-products";
+const CAT = { manzo: "Panini manzo", pollo: "Panini pollo", nuggets: "Nuggets", patatine: "Patatine", bevande: "Bevande", dolci: "Dolci", salse: "Salse", menu: "Menu" };
+const BRAND = { mcd: "McDonald's", bk: "Burger King" };
+const eur = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
+const num = n => n.toLocaleString("it-IT", { maximumFractionDigits: n < 10 ? 2 : 0 });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let products = load();
+function load() {
+  try { const s = localStorage.getItem(KEY); if (s) return parseImport(s); } catch (e) {}
+  return structuredClone(SEED_PRODUCTS);
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(products)); }
+const byId = () => Object.fromEntries(products.map(p => [p.id, p]));
+
+function qtyText(p, ix) {
+  if (p.category === "menu") { const g = gramsOf(p, ix); return g ? `${num(g)} g totali` : "quantità n.d."; }
+  if (p.unit === "pz") return `${p.qty} pz${p.grams ? ` · ${p.grams} g` : ""}`;
+  return p.qty ? `${p.qty} ${p.unit}` : "quantità n.d.";
+}
+function yieldText(p, ix, mode) {
+  if (!(p.price > 0)) return "prezzo n.d.";
+  if (mode === "pieces") return `${num(p.qty / p.price)} pz/€`;
+  const g = gramsOf(p, ix);
+  return g ? `${num(g / p.price)} ${p.unit === "ml" ? "ml" : "g"}/€` : "solo prezzo";
+}
+function valueBar(v) {
+  return v == null ? `<div class="value meta">Value n.d.</div>`
+    : `<div class="value"><span class="bar"><i style="width:${v}%"></i></span><b>${v}</b></div>`;
+}
+function side(p, r, vals, ix) {
+  let extra = "";
+  if (p.category === "menu") { const s = menuSavings(p, ix); if (s != null) extra = `<div class="meta">${s >= 0 ? "risparmi" : "spendi in più"} ${eur(Math.abs(s))} sul separato</div>`; }
+  return `<div class="side ${r.winner === p.id ? "win" : ""}">
+    <div class="brand ${p.brand}">${BRAND[p.brand]}</div>
+    <div class="name">${esc(p.name)}</div>
+    <div class="meta">${p.price > 0 ? eur(p.price) : "prezzo n.d."} · ${qtyText(p, ix)}</div>
+    <div class="meta">${yieldText(p, ix, r.mode)}</div>${extra}
+    ${valueBar(vals[p.id])}</div>`;
+}
+function verdict(a, b, r) {
+  if (!r.winner) return `<div class="verdict">Pari</div>`;
+  const w = r.winner === a.id ? a : b;
+  const what = { value: "quantità per euro", pieces: "pezzi per euro", price: "risparmio (solo prezzo, quantità non dichiarata)" }[r.mode];
+  return `<div class="verdict">Conviene <b>${esc(w.name)}</b> (${BRAND[w.brand]}): +${Math.max(1, Math.round(r.diffPct))}% di ${what}</div>`;
+}
+function pairCard(a, b, vals, ix) {
+  const r = compare(a, b, products);
+  return `<div class="card"><div class="pair">${side(a, r, vals, ix)}${side(b, r, vals, ix)}</div>${verdict(a, b, r)}</div>`;
+}
+
+function renderPairs(vals, ix) {
+  let html = "", cat = "";
+  for (const pr of autoPairs(products)) {
+    if (pr.category !== cat) { cat = pr.category; html += `<h2>${CAT[cat] || esc(cat)}</h2>`; }
+    html += pairCard(pr.mcd, pr.bk, vals, ix);
+  }
+  document.getElementById("pairs").innerHTML = html;
+}
+function renderFree(vals, ix) {
+  const fa = document.getElementById("fa"), fb = document.getElementById("fb");
+  const keep = [fa.value, fb.value];
+  const opts = Object.keys(BRAND).map(b => `<optgroup label="${BRAND[b]}">` +
+    products.filter(p => p.brand === b).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
+  fa.innerHTML = fb.innerHTML = opts;
+  fa.value = ix[keep[0]] ? keep[0] : products.find(p => p.brand === "mcd").id;
+  fb.value = ix[keep[1]] ? keep[1] : products.find(p => p.brand === "bk").id;
+  const a = ix[fa.value], b = ix[fb.value];
+  document.getElementById("fres").innerHTML = a === b ? `<p class="meta">Scegli due prodotti diversi.</p>` : pairCard(a, b, vals, ix);
+}
+function renderList(vals, ix) {
+  let html = "";
+  for (const cat of Object.keys(CAT)) {
+    const items = products.filter(p => p.category === cat);
+    if (!items.length) continue;
+    html += `<h2>${CAT[cat]}</h2><div class="card">` + items.map(p => `<div class="row">
+      <div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div><div class="meta">${qtyText(p, ix)}</div></div>
+      <input type="text" inputmode="decimal" aria-label="Prezzo ${esc(p.name)}" data-id="${p.id}" value="${p.price > 0 ? String(p.price).replace(".", ",") : ""}">
+      <div class="score" title="Value">${vals[p.id] ?? "n.d."}</div></div>`).join("") + `</div>`;
+  }
+  document.getElementById("rows").innerHTML = html;
+}
+function render() {
+  const vals = computeValues(products), ix = byId();
+  renderPairs(vals, ix); renderFree(vals, ix); renderList(vals, ix);
+}
+
+document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
+}));
+document.getElementById("fa").addEventListener("change", render);
+document.getElementById("fb").addEventListener("change", render);
+document.getElementById("rows").addEventListener("change", e => {
+  const inp = e.target, price = parsePrice(inp.value);
+  if (price == null) { inp.classList.add("bad"); return; }
+  byId()[inp.dataset.id].price = price; save(); render();
+});
+const msg = t => document.getElementById("msg").textContent = t;
+document.getElementById("exp").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(products, null, 2)], { type: "application/json" }));
+  a.download = "listino-fastfood.json"; a.click(); URL.revokeObjectURL(a.href);
+  msg("Listino esportato.");
+});
+document.getElementById("imp").addEventListener("click", () => document.getElementById("file").click());
+document.getElementById("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try { products = parseImport(await f.text()); save(); render(); msg(`Importati ${products.length} prodotti.`); }
+  catch (err) { msg("Importazione non riuscita: file non valido. Il listino attuale non è cambiato."); }
+});
+document.getElementById("rst").addEventListener("click", () => {
+  if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche andranno perse.")) return;
+  products = structuredClone(SEED_PRODUCTS); save(); render(); msg("Listino ripristinato.");
+});
+render();
+</script>
+</body>
+</html>
