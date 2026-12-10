@@ -14,3 +14,4 @@
 2026-12-10 — Pesi di panini principali, patatine e McNuggets presi da tabelle (burgerking.ee, McDonald's Germania via calorieorder.com, nutrola.app); le liste salvate li ricevono all'avvio — le stime erano sbagliate; mcdonalds.it rifiuta la lettura e i PDF di Burger King Italia non riportano pesi
 2026-12-10 — Aspetto scuro (proposta A) con barra quantità/euro (da D) e cerchietto Value in ogni card — scelto dall'utente tra 4 proposte
 2026-12-10 — Value su due scale separate, cibo e bevande — con una scala sola l'acqua (100) schiacciava metà dei prodotti a 11 o meno
+2026-12-10 — Confronto libero: cambiare il prezzo tappando il prezzo grande lo salva anche nel listino (collegati), sostituisce il prezzo di prova temporaneo

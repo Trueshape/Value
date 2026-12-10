@@ -204,28 +204,25 @@ function renderFree(vals, ix) {
   fb.value = pick(keep[1], "mcd");
   renderFreeResult();
 }
-// Trial price per slot (first, second); null = list price. Never saved to the list.
-let trial = [null, null];
 function renderFreeResult() {
   const ids = [document.getElementById("fa").value, document.getElementById("fb").value];
-  const tmp = {}, current = byId();
+  const current = byId();
   if (!current[ids[0]] || !current[ids[1]]) {
     document.getElementById("fres").innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
     return;
   }
-  trial.forEach((price, i) => { if (price) tmp[ids[i]] = price; });
-  const list = withPrices(products, tmp), ix = indexById(list);
+  const list = products, ix = current;
   document.getElementById("fres").innerHTML = ids[0] === ids[1] ? `<p class="meta">Scegli due prodotti diversi.</p>`
     : pairCard(ix[ids[0]], ix[ids[1]], computeValues(list), ix, list, true);
 }
-// Tap the big price to type a trial price; Enter or leaving the field applies it, Esc cancels.
+// Tap the big price to change it: the new price is saved in the list too. Enter or leaving the field applies it, Esc cancels.
 document.getElementById("fres").addEventListener("click", e => {
   const el = e.target.closest("[data-slot]");
   if (!el || el.querySelector("input")) return;
   const slot = Number(el.dataset.slot), p = byId()[document.getElementById(slot ? "fb" : "fa").value];
   const inp = document.createElement("input");
   inp.type = "text"; inp.inputMode = "decimal"; inp.className = "pricein";
-  inp.value = trial[slot] ? String(trial[slot]).replace(".", ",") : "";
+  inp.value = p.price > 0 ? String(p.price).replace(".", ",") : "";
   inp.placeholder = p.price > 0 ? String(p.price).replace(".", ",") : "";
   inp.setAttribute("aria-label", "Prezzo di prova per " + p.name);
   el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
@@ -235,11 +232,9 @@ document.getElementById("fres").addEventListener("click", e => {
     if (ev.key === "Enter" || ev.key === "Escape") inp.blur();
   });
   inp.addEventListener("blur", () => {
-    if (!cancelled) {
-      const v = inp.value.trim() === "" ? null : parsePrice(inp.value);
-      if (inp.value.trim() === "" || v != null) trial[slot] = v;
-    }
-    renderFreeResult();
+    const v = cancelled ? null : parsePrice(inp.value);
+    if (v != null) { p.price = v; save(); }
+    render();
   });
 });
 const EYE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
@@ -279,7 +274,7 @@ document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("cli
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
 }));
-["fa", "fb"].forEach((sel, slot) => document.getElementById(sel).addEventListener("change", () => { trial[slot] = null; renderFreeResult(); }));
+
 
 const $ = id => document.getElementById(id);
 const options = obj => Object.entries(obj).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
