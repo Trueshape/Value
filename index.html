@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Fastfood compare UI: tabs Confronti / Confronto libero / Listino. Logic in logic.js, seed in data.js. -->
+<!-- Fastfood compare UI: tabs Confronto libero / Listino. Logic in logic.js, seed in data.js. -->
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -83,12 +83,10 @@
   <h1>Fastfood <em>compare</em></h1>
 </header>
 <nav role="tablist">
-  <button role="tab" data-tab="pairs" aria-selected="false">Confronti</button>
   <button role="tab" data-tab="free" aria-selected="true">Confronto libero</button>
   <button role="tab" data-tab="list" aria-selected="false">Listino</button>
 </nav>
 <main>
-  <section id="pairs" hidden></section>
   <section id="free">
     <label for="fa">Primo prodotto</label><select id="fa"></select>
     <label for="pa">Tuo prezzo</label><div class="euro"><input type="text" inputmode="decimal" id="pa"></div>
@@ -188,26 +186,17 @@ function pairCard(a, b, vals, ix, list = products) {
   return `<div class="match"><div class="pair">${side(a, r, vals, ix)}${side(b, r, vals, ix)}</div>${verdict(a, b, r)}</div>`;
 }
 
-function renderPairs(vals, ix) {
-  let html = "", cat = "";
-  const order = Object.keys(CAT);
-  for (const pr of autoPairs(products).sort((x, y) => order.indexOf(x.category) - order.indexOf(y.category))) {
-    if (pr.category !== cat) { cat = pr.category; html += `<h2>${CAT[cat] || esc(cat)}</h2>`; }
-    html += pairCard(pr.mcd, pr.bk, vals, ix);
-  }
-  document.getElementById("pairs").innerHTML = html;
-}
 function renderFree(vals, ix) {
   const fa = document.getElementById("fa"), fb = document.getElementById("fb");
   const keep = [fa.value, fb.value];
-  const opts = Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
-    products.filter(p => p.category === c && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
+  const opts = (brand) => Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
+    products.filter(p => p.category === c && p.brand === brand && !p.hidden).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
       .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${BRAND[p.brand]})</option>`).join("") + `</optgroup>`).join("");
-  fa.innerHTML = fb.innerHTML = opts;
-  const visible = products.filter(p => !p.hidden);
-  const pick = (id, brand) => (ix[id] && !ix[id].hidden ? id : (visible.find(p => p.brand === brand) || visible[0])?.id ?? "");
-  fa.value = pick(keep[0], "mcd");
-  fb.value = pick(keep[1], "bk");
+  fa.innerHTML = opts("bk");
+  fb.innerHTML = opts("mcd");
+  const pick = (id, brand) => (ix[id] && !ix[id].hidden && ix[id].brand === brand ? id : (products.find(p => p.brand === brand && !p.hidden) || {}).id ?? "");
+  fa.value = pick(keep[0], "bk");
+  fb.value = pick(keep[1], "mcd");
   renderFreeResult();
 }
 function renderFreeResult() {
@@ -257,7 +246,7 @@ function renderList(vals, ix) {
 }
 function render() {
   const vals = computeValues(products), ix = byId();
-  renderPairs(vals, ix); renderFree(vals, ix); renderList(vals, ix);
+  renderFree(vals, ix); renderList(vals, ix);
 }
 
 document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => {

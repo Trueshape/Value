@@ -1,6 +1,6 @@
 # Overview
 
-- `index.html` — interfaccia: schede Confronti, Confronto libero, Listino; salvataggio in localStorage, Esporta/Importa.
+- `index.html` — interfaccia: schede Confronto libero, Listino; salvataggio in localStorage, Esporta/Importa.
 - `logic.js` — funzioni pure: prezzi, grammi, Value 0-100, confronti, abbinamenti automatici, risparmio menu, validazione import.
 - `data.js` — listino iniziale indicativo (`SEED_PRODUCTS`).
 - `logic.test.js` — test con `node --test`.
