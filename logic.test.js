@@ -219,3 +219,10 @@ test("drinks and food have separate Value scales", () => {
   assert.deepStrictEqual(v, { water: 100, cola: 50, big: 100, small: 50 });
   assert.deepStrictEqual(L.sameScale("small", v, list), { big: 100, small: 50 });
 });
+
+test("hidden products leave the ranking and the others are rescored", () => {
+  const list = [p("a", { qty: 400 }), p("b", { qty: 200 }), p("c", { qty: 100 })];
+  assert.deepStrictEqual(L.computeValues(list), { a: 100, b: 50, c: 25 });
+  list[0].hidden = true;
+  assert.deepStrictEqual(L.computeValues(list), { a: null, b: 100, c: 50 });
+});

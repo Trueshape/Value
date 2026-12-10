@@ -33,7 +33,7 @@ const isDrink = p => p.category === "bevande";
 
 function computeValues(products) {
   const byId = indexById(products);
-  const yields = products.map(p => gramsPerEuro(p, byId));
+  const yields = products.map(p => (p.hidden ? null : gramsPerEuro(p, byId))); // hidden = out of the ranking
   const best = drink => Math.max(0, ...yields.filter((y, i) => y != null && isDrink(products[i]) === drink));
   const bestDrink = best(true), bestFood = best(false);
   const out = {};
