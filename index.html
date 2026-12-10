@@ -338,10 +338,10 @@ $("rows").addEventListener("dblclick", e => {
 });
 $("rows").addEventListener("click", e => {
   const title = e.target.closest("[data-sort]");
-  if (title) { // 1st click sorts, 2nd reverses, 3rd goes back to the default order
+  if (title) { // 1st click sorts, further clicks switch between the two directions
     const key = title.dataset.sort, card = title.closest(".card"), cat = card.previousElementSibling.id;
     const top = card.getBoundingClientRect().top;
-    sort = sort.key !== key ? { key, reverse: false } : !sort.reverse ? { key, reverse: true } : { key: "", reverse: false };
+    sort = { key, reverse: sort.key === key && !sort.reverse };
     render();
     const now = $(cat).nextElementSibling;
     scrollBy(0, now.getBoundingClientRect().top - top);
