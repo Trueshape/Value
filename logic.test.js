@@ -1,0 +1,93 @@
+// Tests for logic.js (run: node --test)
+const test = require("node:test");
+const assert = require("node:assert");
+const L = require("./logic.js");
+
+const p = (id, o) => ({ id, brand: "mcd", name: id, category: "bevande", qty: 100, unit: "g", price: 1, ...o });
+
+test("parsePrice accepts comma and rejects empty", () => {
+  assert.strictEqual(L.parsePrice("5,49"), 5.49);
+  assert.strictEqual(L.parsePrice("5.49"), 5.49);
+  assert.strictEqual(L.parsePrice(""), null);
+  assert.strictEqual(L.parsePrice("abc"), null);
+});
+
+test("Value is relative to best grams per euro of the whole list", () => {
+  const v = L.computeValues([p("a", { qty: 400, price: 1 }), p("b", { qty: 300, price: 1 })]);
+  assert.strictEqual(v.a, 100);
+  assert.strictEqual(v.b, 75);
+});
+
+test("price 0 or missing qty gives null Value", () => {
+  const v = L.computeValues([p("a"), p("b", { price: 0 }), p("c", { qty: null })]);
+  assert.strictEqual(v.b, null);
+  assert.strictEqual(v.c, null);
+  assert.strictEqual(v.a, 100);
+});
+
+test("nuggets use grams in mixed comparisons and pieces between nuggets", () => {
+  const n1 = p("n1", { category: "nuggets", unit: "pz", qty: 6, grams: 100, price: 5 });
+  const n2 = p("n2", { brand: "bk", category: "nuggets", unit: "pz", qty: 9, grams: 140, price: 6 });
+  const d = p("d", { unit: "ml", qty: 400, price: 2 });
+  const all = [n1, n2, d];
+  const mixed = L.compare(n1, d, all);
+  assert.strictEqual(mixed.mode, "value");
+  assert.strictEqual(mixed.winner, "d");
+  const nug = L.compare(n1, n2, all);
+  assert.strictEqual(nug.mode, "pieces");
+  assert.strictEqual(nug.winner, "n2");
+  assert.strictEqual(Math.round(nug.diffPct), 25); // 1.5 vs 1.2 pz/€
+});
+
+test("equal yields give no winner", () => {
+  const r = L.compare(p("a"), p("b", { brand: "bk" }), [p("a"), p("b")]);
+  assert.strictEqual(r.winner, null);
+});
+
+test("missing quantity falls back to price", () => {
+  const a = p("a", { qty: null, price: 2 }), b = p("b", { price: 3 });
+  const r = L.compare(a, b, [a, b]);
+  assert.strictEqual(r.mode, "price");
+  assert.strictEqual(r.winner, "a");
+});
+
+test("menu grams sum components and are null if one is missing", () => {
+  const items = [p("x", { qty: 200 }), p("y", { qty: null })];
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  assert.strictEqual(L.gramsOf({ category: "menu", items: ["x", "x"] }, byId), 400);
+  assert.strictEqual(L.gramsOf({ category: "menu", items: ["x", "y"] }, byId), null);
+});
+
+test("menuSavings is components total minus menu price", () => {
+  const items = [p("x", { price: 3 }), p("y", { price: 2 }), p("z", { price: 2 })];
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  assert.strictEqual(L.menuSavings({ category: "menu", items: ["x", "y", "z"], price: 5.5 }, byId), 1.5);
+});
+
+test("autoPairs matches each mcd product with nearest bk of same category", () => {
+  const list = [
+    p("m1", { category: "manzo", qty: 200 }),
+    p("b1", { brand: "bk", category: "manzo", qty: 150 }),
+    p("b2", { brand: "bk", category: "manzo", qty: 280 }),
+    p("b3", { brand: "bk", category: "pollo", qty: 200 }),
+  ];
+  const pairs = L.autoPairs(list);
+  assert.strictEqual(pairs.length, 1);
+  assert.strictEqual(pairs[0].mcd.id, "m1");
+  assert.strictEqual(pairs[0].bk.id, "b1");
+});
+
+test("parseImport throws on invalid input", () => {
+  assert.throws(() => L.parseImport("{"));
+  assert.throws(() => L.parseImport('[{"id":"a"}]'));
+  assert.strictEqual(L.parseImport(JSON.stringify([p("a")])).length, 1);
+});
+
+test("seed list has unique ids and valid menu items", () => {
+  const { SEED_PRODUCTS } = require("./data.js");
+  const ids = SEED_PRODUCTS.map(p => p.id);
+  assert.strictEqual(new Set(ids).size, ids.length);
+  for (const m of SEED_PRODUCTS.filter(p => p.category === "menu"))
+    for (const id of m.items) assert.ok(ids.includes(id), id);
+  assert.doesNotThrow(() => L.parseImport(JSON.stringify(SEED_PRODUCTS)));
+});
