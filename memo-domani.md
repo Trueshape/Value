@@ -6,7 +6,6 @@
 3. **Confronto a più vie**: da decidere, vedi sotto.
 
 ## Da decidere
-- Confronto a più vie: quanti prodotti al massimo? Proposta: 2 a 4, con una classifica in cui il primo è "Conviene".
 - Su telefono il menu rapido va in basso o in un pulsante che apre un pannello?
 
 ## Note
