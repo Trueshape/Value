@@ -231,12 +231,16 @@ function renderFreeResult() {
     out.innerHTML = `<p class="meta">Tutti i prodotti sono nascosti: rimettili dal Listino.</p>`;
     return;
   }
-  const withMine = id => withExtras(current[id], picksFor(id));
-  const bk = picked.bk.map(withMine), mcd = picked.mcd.map(id => current[id]);
+  // A product chosen twice gets its own id on the second row, so each row keeps its own extras.
+  const bk = picked.bk.map((id, row) => {
+    const p = withExtras(current[id], picksFor(row, id));
+    return picked.bk.indexOf(id) === row ? p : { ...p, id: `${id}~${row}` };
+  });
+  const mcd = picked.mcd.map(id => current[id]);
   const changed = Object.fromEntries(bk.map(p => [p.id, p]));
-  const list = products.map(p => changed[p.id] || p), ix = { ...current, ...changed };
+  const list = products.map(p => changed[p.id] || p).concat(bk.filter(p => !current[p.id])), ix = { ...current, ...changed };
   const vals = computeValues(list);
-  const panels = [...new Set(picked.bk)].map(id => extrasPanel(current[id])).join("");
+  const panels = picked.bk.map((id, row) => extrasPanel(current[id], row)).join("");
   out.innerHTML = (bk.length === 1 && mcd.length === 1 ? pairCard(bk[0], mcd[0], vals, ix, list, true) : basketCard(bk, mcd, vals, ix)) + panels;
 }
 // Two multiple purchases side by side: the higher Value wins; without weights, the cheaper one.
@@ -250,7 +254,7 @@ function basketCard(bk, mcd, vals, ix) {
   const dot = s => s.value == null ? `<span class="dot">n.d.</span>`
     : `<span class="dot" style="background:hsl(${valueHue(s.value, sameScale(s.items[0].id, vals, products))} 75% 30%)">${s.value}</span>`;
   const cards = sides.map(s => {
-    const star = s.items.some(p => p.extra || ESTIMATED_WEIGHTS.includes(p.id)) ? "*" : "";
+    const star = s.items.some(p => p.extra || ESTIMATED_WEIGHTS.includes(p.id.split("~")[0])) ? "*" : "";
     const qty = s.grams && s.price ? `${num(s.grams)}g totali${star} · ${num(s.grams / s.price)}g/€` : "quantità n.d.";
     const bar = byValue ? `<div class="bar"><i style="width:${!win || win === s ? 100 : (100 * Math.min(a, b) / Math.max(a, b)).toFixed(1)}%"></i></div>` : "";
     return `<div class="side ${win === s ? "win" : ""}">
@@ -261,12 +265,12 @@ function basketCard(bk, mcd, vals, ix) {
   const text = !win ? "Pari" : `Conviene <b>${BRAND[win.brand]}</b>: +${diff}% di ${byValue ? "Value" : "risparmio (solo prezzo, quantità non dichiarata)"}`;
   return `<div class="match"><div class="pair">${cards}</div><div class="verdict">${text}</div></div>`;
 }
-// Toppings, side and drink chosen for each Burger King product; kept until the page is reloaded.
-const chosen = {};
-const extrasOpen = new Set();
-const choice = id => (chosen[id] ||= { top: {}, side: 0, drink: 0 });
-function picksFor(id) {
-  const c = chosen[id];
+// Toppings, side and drink chosen on each Burger King row (and product); kept until the page is reloaded.
+const chosen = [];
+const extrasOpen = new Set(); // open panels, by row
+const choice = (row, id) => ((chosen[row] ||= {})[id] ||= { top: {}, side: 0, drink: 0 });
+function picksFor(row, id) {
+  const c = chosen[row]?.[id];
   if (!c) return [];
   const pick = ([, price, grams], n) => ({ price, grams, n });
   return [...toppingsOf(byId()[id]).map(([name, price], i) => pick([name, price, BK_TOPPING_GRAMS[name]], c.top[i] || 0)), pick(BK_SIDES[c.side], 1), pick(BK_DRINKS[c.drink], 1)]
@@ -274,13 +278,14 @@ function picksFor(id) {
 }
 // A menu offers the toppings of its sandwich.
 const toppingsOf = p => BK_EXTRAS[p.category === "menu" ? p.items[0] : p.id] || [];
-function extrasPanel(p) {
+function extrasPanel(p, row) {
   const toppings = toppingsOf(p);
   if (p.brand !== "bk" || !(p.category === "menu" || toppings.length) || !(p.price > 0)) return "";
-  const c = choice(p.id), plus = n => (n ? ` +${eur(n)}` : "");
-  const select = (key, label, list) => `<label for="x-${key}-${esc(p.id)}">${label}</label><select id="x-${key}-${esc(p.id)}" data-choice="${key}">` +
+  const c = choice(row, p.id), plus = n => (n ? ` +${eur(n)}` : "");
+  const select = (key, label, list) => `<label for="x-${key}-${row}">${label}</label><select id="x-${key}-${row}" data-choice="${key}">` +
     list.map(([name, price], i) => `<option value="${i}"${c[key] === i ? " selected" : ""}>${name}${plus(price)}</option>`).join("") + `</select>`;
-  return `<details class="card extras" data-product="${esc(p.id)}"${extrasOpen.has(p.id) ? " open" : ""}><summary>Aggiungi extra a ${esc(p.name)}</summary>
+  const nth = picked.bk.filter(id => id === p.id).length > 1 ? ` (${picked.bk.slice(0, row + 1).filter(id => id === p.id).length}°)` : "";
+  return `<details class="card extras" data-row="${row}"${extrasOpen.has(row) ? " open" : ""}><summary>Aggiungi extra a ${esc(p.name)}${nth}</summary>
     ${p.category === "menu" ? select("side", "Snack del menu", BK_SIDES) + select("drink", "Bibita del menu", BK_DRINKS) : ""}
     <div class="toppings">${toppings.map(([name, price], i) => `<div class="topping"><span>${name} <span class="meta">${plus(price)}</span></span>
       <button data-top="${i}" data-step="-1" aria-label="Togli ${name}"${c.top[i] ? "" : " disabled"}>−</button><b>${c.top[i] || 0}</b>
@@ -289,10 +294,10 @@ function extrasPanel(p) {
 }
 document.getElementById("fres").addEventListener("click", e => {
   const panel = e.target.closest(".extras");
-  if (e.target.closest(".extras summary")) { extrasOpen[panel.open ? "delete" : "add"](panel.dataset.product); return; }
+  if (e.target.closest(".extras summary")) { extrasOpen[panel.open ? "delete" : "add"](Number(panel.dataset.row)); return; }
   const btn = e.target.closest("[data-top]");
   if (!btn) return;
-  const c = choice(panel.dataset.product), i = btn.dataset.top;
+  const row = Number(panel.dataset.row), c = choice(row, picked.bk[row]), i = btn.dataset.top;
   c.top[i] = Math.min(5, Math.max(0, (c.top[i] || 0) + Number(btn.dataset.step)));
   renderFreeResult();
 });
@@ -307,12 +312,17 @@ document.getElementById("free").addEventListener("click", e => {
   if (!add && !remove) return;
   const brand = add ? add.dataset.add : remove.dataset.remove;
   if (add) { if (picked[brand].length) picked[brand].push(picked[brand].at(-1)); }
-  else picked[brand].splice(Number(remove.dataset.n), 1);
+  else {
+    const n = Number(remove.dataset.n);
+    picked[brand].splice(n, 1);
+    if (brand === "bk") { chosen.splice(n, 1); extrasOpen.clear(); }
+  }
   savePicks(); renderPicks(brand); renderFreeResult();
 });
 document.getElementById("fres").addEventListener("change", e => {
   if (!e.target.dataset.choice) return;
-  choice(e.target.closest(".extras").dataset.product)[e.target.dataset.choice] = Number(e.target.value);
+  const row = Number(e.target.closest(".extras").dataset.row);
+  choice(row, picked.bk[row])[e.target.dataset.choice] = Number(e.target.value);
   renderFreeResult();
 });
 // Tap the big price to change it: the new price is saved in the list too. Enter or leaving the field applies it, Esc cancels.
