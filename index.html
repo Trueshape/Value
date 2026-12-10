@@ -44,6 +44,7 @@
   .pickrow .pickcat { flex: 0 0 40%; }
   .pickrow button { flex: none; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
   .pickrow button { width: 44px; height: 44px; font-size: 1.2rem; line-height: 1; padding: 0; }
+  .pickrow .extrabtn { width: 34px; height: 44px; font-size: .85rem; color: var(--muted); }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
   .row { display: grid; grid-template-columns: 34px 1fr 104px 44px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
@@ -229,7 +230,10 @@ function renderPicks(brand) {
       cats.map(c => `<option value="${c}"${c === cat ? " selected" : ""}>${CAT[c]}</option>`).join("") + `</select>`;
     const prodSel = `<select data-brand="${brand}" data-n="${i}"${i ? ` aria-label="${BRAND[brand]}, prodotto ${i + 1}"` : ` id="${brand === "bk" ? "fa" : "fb"}"`}>` +
       visibleIn(brand, cat).map(p => `<option value="${esc(p.id)}"${p.id === id ? " selected" : ""}>${esc(p.name)}</option>`).join("") + `</select>`;
-    return `<div class="pickrow">${catSel}${prodSel}` +
+    const hasExtras = brand === "bk" && ix[id] && (ix[id].category === "menu" || toppingsOf(ix[id]).length);
+    const extraBtn = hasExtras ? `<button type="button" class="extrabtn" data-extras="${i}" aria-expanded="${extrasOpen.has(i)}" aria-label="Extra per ${esc(ix[id].name)}" title="Extra">` +
+      `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M6 14v6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>` : "";
+    return `<div class="pickrow">${catSel}${prodSel}${extraBtn}` +
       (picked[brand].length > 1 ? `<button type="button" data-remove="${brand}" data-n="${i}" aria-label="Togli il prodotto ${i + 1}">×</button>` : "") +
       (i === picked[brand].length - 1 ? `<button type="button" data-add="${brand}" aria-label="Aggiungi un prodotto ${BRAND[brand]}">+</button>` : "") + `</div>`;
   }).join("");
@@ -333,6 +337,14 @@ document.getElementById("free").addEventListener("change", e => {
   savePicks(); renderFreeResult();
 });
 document.getElementById("free").addEventListener("click", e => {
+  const extra = e.target.closest("[data-extras]");
+  if (extra) { // open or close the extras of this row, then show them
+    const row = Number(extra.dataset.extras);
+    extrasOpen[extrasOpen.has(row) ? "delete" : "add"](row);
+    renderPicks("bk"); renderFreeResult();
+    document.querySelector(`.extras[data-row="${row}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   const add = e.target.closest("[data-add]"), remove = e.target.closest("[data-remove]");
   if (!add && !remove) return;
   const brand = add ? add.dataset.add : remove.dataset.remove;
