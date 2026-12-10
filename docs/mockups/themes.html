@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!-- Four static look proposals for Fastfood compare, same data in each. Not part of the app. -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fastfood compare — 4 proposte</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #8b8d91; font: 15px/1.35 system-ui, "Segoe UI", sans-serif; padding: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 340px)); gap: 20px; justify-content: center; }
+  .label { color: #fff; font-weight: 700; margin-bottom: 8px; font-size: 1.05rem; }
+  .phone { height: 640px; border-radius: 28px; overflow: hidden; padding: 18px 14px; box-shadow: 0 10px 30px #0005; display: flex; flex-direction: column; gap: 12px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs span { flex: 1; text-align: center; padding: 8px 2px; font-size: .8rem; font-weight: 600; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  /* A — Notte */
+  .a { background: #101214; color: #f2f4f5; }
+  .a h1 { font-size: 1.3rem; } .a h1 em { font-style: normal; color: #c6f432; }
+  .a .tabs { background: #1c1f23; border-radius: 99px; padding: 4px; }
+  .a .tabs span { border-radius: 99px; color: #8d949c; }
+  .a .tabs .on { background: #c6f432; color: #101214; }
+  .a .p { background: #1c1f23; border-radius: 22px; padding: 16px; border: 2px solid transparent; }
+  .a .p.win { border-color: #c6f432; box-shadow: 0 0 24px #c6f43233; }
+  .a small { color: #8d949c; display: block; }
+  .a .price { font-size: 2rem; font-weight: 800; }
+  .a .p.win .price { color: #c6f432; }
+  .a .badge { background: #c6f432; color: #101214; font-weight: 800; border-radius: 99px; padding: 6px 12px; text-align: center; }
+
+  /* B — Scontrino */
+  .b { background: #d9d4c7; font-family: Consolas, "Courier New", monospace; color: #1b1b1b; }
+  .b h1 { font-size: 1.15rem; text-transform: uppercase; letter-spacing: .1em; }
+  .b .tabs span { border-bottom: 2px solid transparent; text-transform: uppercase; }
+  .b .tabs .on { border-color: #1b1b1b; }
+  .b .paper { background: #fffdf6; padding: 18px 14px; box-shadow: 0 2px 6px #0002; position: relative; }
+  .b .paper h2 { text-align: center; font-size: .85rem; border-bottom: 2px dashed #999; padding-bottom: 8px; margin-bottom: 10px; }
+  .b .line { display: flex; align-items: baseline; gap: 6px; }
+  .b .line i { flex: 1; border-bottom: 2px dotted #bbb; }
+  .b .price { font-size: 1.35rem; font-weight: 700; }
+  .b .item { padding: 8px 0; }
+  .b .sub { color: #666; font-size: .8rem; }
+  .b .total { border-top: 2px dashed #999; margin-top: 8px; padding-top: 10px; text-align: center; font-weight: 700; }
+  .b .stamp { position: absolute; right: 100px; top: 100px; transform: rotate(-11deg); border: 3px solid #1e7a43; color: #1e7a43; padding: 2px 8px; font-weight: 700; border-radius: 4px; background: #fffdf6dd; }
+
+  /* C — Sfida */
+  .c { background: #fff4e0; color: #151515; font-family: "Segoe UI", system-ui, sans-serif; }
+  .c h1 { font-family: Impact, "Arial Narrow Bold", sans-serif; font-size: 1.9rem; font-weight: 400; text-transform: uppercase; }
+  .c .tabs span { border: 3px solid #151515; border-radius: 8px; background: #fff; }
+  .c .tabs .on { background: #ffd23f; box-shadow: 3px 3px 0 #151515; }
+  .c .duel { position: relative; border: 3px solid #151515; border-radius: 16px; overflow: hidden; box-shadow: 6px 6px 0 #151515; }
+  .c .half { color: #fff; padding: 16px; }
+  .c .one { background: #b3122b; } .c .two { background: #c2570a; padding-top: 24px; }
+  .c .price { font-family: Impact, "Arial Narrow Bold", sans-serif; font-size: 2.8rem; line-height: 1; }
+  .c .vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #151515; display: grid; place-items: center; font-weight: 900; }
+  .c .crown { background: #ffd23f; border: 3px solid #151515; border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; text-transform: uppercase; }
+
+  /* D — Pulito */
+  .d { background: #fff; color: #111827; }
+  .d h1 { font-size: 1.6rem; letter-spacing: -.03em; }
+  .d .tabs { border-bottom: 1px solid #e5e7eb; }
+  .d .tabs span { color: #9ca3af; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .d .tabs .on { color: #2563eb; border-color: #2563eb; }
+  .d .item { padding: 14px 0; border-bottom: 1px solid #e5e7eb; }
+  .d .price { font-size: 1.7rem; font-weight: 700; letter-spacing: -.02em; }
+  .d small { color: #6b7280; display: block; }
+  .d .bar { height: 8px; border-radius: 9px; background: #f1f5f9; margin-top: 8px; overflow: hidden; }
+  .d .bar b { display: block; height: 100%; background: #cbd5e1; }
+  .d .win .bar b { background: #2563eb; }
+  .d .win .price { color: #2563eb; }
+  .d .note { background: #eff6ff; border-radius: 12px; padding: 12px; font-size: .9rem; }
+
+  .dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .85rem; flex: none; }
+</style>
+</head>
+<body>
+<div class="grid">
+
+<section>
+  <div class="label">A — Notte</div>
+  <div class="phone a">
+    <div class="head"><h1>Fastfood <em>compare</em></h1></div>
+    <div class="tabs"><span class="on">Confronti</span><span>Libero</span><span>Listino</span></div>
+    <div class="p">
+      <div class="row"><div><small>McDonald's</small><b>Big Mac</b></div><div class="price">6,50 €</div></div>
+      <div class="row"><small>232g · 36g/€</small><div class="dot" style="background:#8a5a12">11</div></div>
+    </div>
+    <div class="p win">
+      <div class="row"><div><small>Burger King</small><b>Whopper</b></div><div class="price">6,49 €</div></div>
+      <div class="row"><small>286g · 44g/€</small><div class="dot" style="background:#4f7d0e">13</div></div>
+    </div>
+    <div class="badge">Conviene Whopper · +23%</div>
+    <div class="p">
+      <div class="row"><div><small>McDonald's</small><b>McChicken</b></div><div class="price">6,50 €</div></div>
+      <small>181g · 28g/€</small>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="label">B — Scontrino</div>
+  <div class="phone b">
+    <div class="head"><h1>Fastfood compare</h1></div>
+    <div class="tabs"><span class="on">Confronti</span><span>Libero</span><span>Listino</span></div>
+    <div class="paper">
+      <h2>*** PANINI MANZO ***</h2>
+      <div class="item">
+        <div class="line"><b>BIG MAC</b><i></i><span class="price">6,50 €</span></div>
+        <div class="sub">McDonald's · 232g · 36g/€ · voto 11</div>
+      </div>
+      <div class="item">
+        <div class="line"><b>WHOPPER</b><i></i><span class="price">6,49 €</span></div>
+        <div class="sub">Burger King · 286g · 44g/€ · voto 13</div>
+      </div>
+      <div class="stamp">CONVIENE</div>
+      <div class="total">WHOPPER: +23% DI CIBO PER EURO</div>
+    </div>
+    <div class="paper">
+      <div class="item">
+        <div class="line"><b>MCCHICKEN</b><i></i><span class="price">6,50 €</span></div>
+        <div class="sub">McDonald's · 181g · 28g/€</div>
+      </div>
+      <div class="item">
+        <div class="line"><b>CHICKEN ROYALE</b><i></i><span class="price">5,99 €</span></div>
+        <div class="sub">Burger King · 215g · 36g/€</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="label">C — Sfida</div>
+  <div class="phone c">
+    <div class="head"><h1>Fastfood compare</h1></div>
+    <div class="tabs"><span class="on">Confronti</span><span>Libero</span><span>Listino</span></div>
+    <div class="duel">
+      <div class="half one">
+        <div class="row"><div>McDonald's<br><b>BIG MAC</b></div><div class="price">6,50 €</div></div>
+        <div>232g · 36g/€</div>
+      </div>
+      <div class="half two">
+        <div class="row"><div>Burger King<br><b>WHOPPER</b></div><div class="price">6,49 €</div></div>
+        <div>286g · 44g/€</div>
+      </div>
+      <div class="vs">VS</div>
+    </div>
+    <div class="crown">🏆 Vince Whopper +23%</div>
+    <div class="duel">
+      <div class="half one">
+        <div class="row"><div>McDonald's<br><b>MCCHICKEN</b></div><div class="price">6,50 €</div></div>
+        <div>181g · 28g/€</div>
+      </div>
+      <div class="half two">
+        <div class="row"><div>Burger King<br><b>CHICKEN ROYALE</b></div><div class="price">5,99 €</div></div>
+        <div>215g · 36g/€</div>
+      </div>
+      <div class="vs">VS</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="label">D — Pulito</div>
+  <div class="phone d">
+    <div class="head"><h1>Fastfood compare</h1></div>
+    <div class="tabs"><span class="on">Confronti</span><span>Libero</span><span>Listino</span></div>
+    <div>
+      <div class="item">
+        <div class="row"><div><b>Big Mac</b><small>McDonald's · 232g</small></div><div class="price">6,50 €</div></div>
+        <div class="bar"><b style="width:81%"></b></div><small>36g/€</small>
+      </div>
+      <div class="item win">
+        <div class="row"><div><b>Whopper</b><small>Burger King · 286g</small></div><div class="price">6,49 €</div></div>
+        <div class="bar"><b style="width:100%"></b></div><small>44g/€</small>
+      </div>
+    </div>
+    <div class="note"><b>Whopper conviene:</b> 23% di cibo in più per ogni euro.</div>
+    <div>
+      <div class="item">
+        <div class="row"><div><b>McChicken</b><small>McDonald's · 181g</small></div><div class="price">6,50 €</div></div>
+        <div class="bar"><b style="width:78%"></b></div><small>28g/€</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>
