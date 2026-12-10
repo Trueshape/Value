@@ -41,9 +41,8 @@
   .dot { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--muted); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   select, input[type=text] { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
   .pickrow { display: flex; gap: 8px; margin-bottom: 6px; }
-  .pickrow button, .addpick { flex: none; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
-  .pickrow button { width: 44px; }
-  .addpick { padding: 8px 12px; font-size: .85rem; }
+  .pickrow button { flex: none; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .pickrow button { width: 44px; height: 44px; font-size: 1.2rem; line-height: 1; padding: 0; }
   label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
   .row { display: grid; grid-template-columns: 34px 1fr 104px 44px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
@@ -101,9 +100,7 @@
 <main>
   <section id="free">
     <label for="fa">Burger King</label><div id="picks-bk"></div>
-    <button type="button" class="addpick" data-add="bk">+ Aggiungi prodotto Burger King</button>
     <label for="fb">McDonald's</label><div id="picks-mcd"></div>
-    <button type="button" class="addpick" data-add="mcd">+ Aggiungi prodotto McDonald's</button>
     <div id="fres" style="margin-top:12px"></div>
   </section>
   <section id="list" hidden>
@@ -220,7 +217,8 @@ function renderPicks(brand) {
   const box = document.getElementById("picks-" + brand);
   box.innerHTML = (picked[brand].length ? picked[brand] : [""]).map((id, i) =>
     `<div class="pickrow"><select data-brand="${brand}" data-n="${i}"${i ? ` aria-label="${BRAND[brand]}, prodotto ${i + 1}"` : ` id="${brand === "bk" ? "fa" : "fb"}"`}>${opts}</select>` +
-    (picked[brand].length > 1 ? `<button type="button" data-remove="${brand}" data-n="${i}" aria-label="Togli il prodotto ${i + 1}">×</button>` : "") + `</div>`).join("");
+    (picked[brand].length > 1 ? `<button type="button" data-remove="${brand}" data-n="${i}" aria-label="Togli il prodotto ${i + 1}">×</button>` : "") +
+    (i === picked[brand].length - 1 ? `<button type="button" data-add="${brand}" aria-label="Aggiungi un prodotto ${BRAND[brand]}">+</button>` : "") + `</div>`).join("");
   box.querySelectorAll("select").forEach((s, i) => s.value = picked[brand][i] ?? "");
 }
 function renderFree() {
