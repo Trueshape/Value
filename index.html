@@ -12,9 +12,8 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
-  header { padding: 20px 16px 8px; max-width: 720px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 16px 8px; max-width: 720px; margin: 0 auto; }
   h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
-  .note { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
   nav { position: sticky; top: 0; z-index: 2; background: var(--bg); display: flex; gap: 4px; padding: 8px 16px; max-width: 720px; margin: 0 auto; }
   nav button { flex: 1; padding: 10px 6px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; font: inherit; font-size: .9rem; color: var(--muted); cursor: pointer; }
   nav button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -45,15 +44,15 @@
   .row.head button:nth-of-type(2) { text-align: right; }
   .row.head button.on { color: var(--ink); font-weight: 700; }
   .hide { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
-  .showall { display: flex; align-items: center; gap: 6px; margin: 8px 0 0 auto; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+  .showall { display: flex; align-items: center; gap: 6px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .85rem; white-space: nowrap; cursor: pointer; }
   .hide svg, .showall svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-  .tiles button { aspect-ratio: 1; max-height: 130px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .tiles button { aspect-ratio: 1; max-height: 130px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
   .tiles span { font-size: 2rem; line-height: 1; }
-  @media (min-width: 720px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
   #rows h2 { scroll-margin-top: 70px; }
   .del { padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; color: var(--mcd); text-decoration: underline; cursor: pointer; }
   summary { cursor: pointer; font-weight: 600; }
+  #add:not([open]) { display: none; }
   form button { margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font: inherit; cursor: pointer; }
   .score { text-align: right; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -66,7 +65,7 @@
 <body>
 <header>
   <h1>Fastfood compare</h1>
-  <p class="note">McDonald's vs Burger King: chi dà più quantità per euro. Prezzi indicativi da guide online (McDonald's 2025, Burger King 2026) e pesi stimati: verificali nell'app e correggili in Listino.</p>
+  <button class="showall" id="showall"></button>
 </header>
 <nav role="tablist">
   <button role="tab" data-tab="pairs" aria-selected="true">Confronti</button>
@@ -85,7 +84,7 @@
   <section id="list" hidden>
     <div class="tiles" id="tiles" aria-label="Vai alla categoria"></div>
     <details class="card" id="add">
-      <summary>+ Aggiungi prodotto</summary>
+      <summary>Aggiungi prodotto</summary>
       <form id="addform" novalidate>
         <label for="n-name">Nome</label><input type="text" id="n-name" name="name" maxlength="60">
         <label for="n-brand">Catena</label><select id="n-brand" name="brand"></select>
@@ -105,7 +104,6 @@
         <p class="msg" id="addmsg" role="status"></p>
       </form>
     </details>
-    <button class="showall" id="showall"></button>
     <div id="rows"></div>
     <div class="tools">
       <button id="exp">Esporta</button>
@@ -222,7 +220,7 @@ function sortTitle(key, label) {
 let showAll = false; // true = the list also shows hidden products
 function renderList(vals, ix) {
   const count = products.filter(p => p.hidden).length;
-  document.getElementById("showall").innerHTML = EYE + (showAll ? "Torna a nascondere" : `Mostra tutti (${count} ${count === 1 ? "nascosto" : "nascosti"})`);
+  document.getElementById("showall").innerHTML = EYE + (showAll ? "Torna a nascondere" : count ? `Mostra tutti (${count})` : "Mostra tutti");
   let html = "";
   for (const cat of Object.keys(CAT)) {
     const items = sortProducts(products.filter(p => p.category === cat && (showAll || !p.hidden)), sort.key, vals, sort.reverse);
@@ -287,12 +285,21 @@ $("addform").addEventListener("submit", e => {
 // Big tiles to jump to a group of categories: [icon, label, first category of the group].
 const GROUPS = [["🍔", "Panini", "manzo"], ["🍗", "Nuggets", "nuggets"], ["🍟", "Contorni", "patatine"], ["🥤", "Bevande", "bevande"],
   ["🍦", "Dolci", "dolci"], ["🥫", "Salse", "salse"], ["🍱", "Menu", "menu"]];
-$("tiles").innerHTML = GROUPS.map(([icon, label, cat]) => `<button data-cat="${cat}"><span aria-hidden="true">${icon}</span>${label}</button>`).join("");
+$("tiles").innerHTML = GROUPS.map(([icon, label, cat]) => `<button data-cat="${cat}"><span aria-hidden="true">${icon}</span>${label}</button>`).join("") + `<button data-add><span aria-hidden="true">➕</span>Aggiungi prodotto</button>`;
 $("tiles").addEventListener("click", e => {
   const btn = e.target.closest("button");
-  if (btn) $("cat-" + btn.dataset.cat)?.scrollIntoView({ behavior: "smooth" });
+  if (!btn) return;
+  if ("add" in btn.dataset) {
+    $("add").open = !$("add").open;
+    if ($("add").open) $("n-name").focus({ preventScroll: true });
+    return;
+  }
+  $("cat-" + btn.dataset.cat)?.scrollIntoView({ behavior: "smooth" });
 });
-$("showall").addEventListener("click", () => { showAll = !showAll; render(); });
+$("showall").addEventListener("click", () => {
+  showAll = !showAll; render();
+  document.querySelector('[data-tab="list"]').click();
+});
 $("rows").addEventListener("click", e => {
   const title = e.target.closest("[data-sort]");
   if (title) { // 1st click sorts, 2nd reverses, 3rd goes back to the default order
