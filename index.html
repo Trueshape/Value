@@ -140,8 +140,9 @@ function renderPairs(vals, ix) {
 function renderFree(vals, ix) {
   const fa = document.getElementById("fa"), fb = document.getElementById("fb");
   const keep = [fa.value, fb.value];
-  const opts = Object.keys(BRAND).map(b => `<optgroup label="${BRAND[b]}">` +
-    products.filter(p => p.brand === b).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") + `</optgroup>`).join("");
+  const opts = Object.keys(CAT).map(c => `<optgroup label="${CAT[c]}">` +
+    products.filter(p => p.category === c).sort((x, y) => x.name.localeCompare(y.name, "it", { numeric: true }))
+      .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${BRAND[p.brand]})</option>`).join("") + `</optgroup>`).join("");
   fa.innerHTML = fb.innerHTML = opts;
   fa.value = ix[keep[0]] ? keep[0] : products.find(p => p.brand === "mcd").id;
   fb.value = ix[keep[1]] ? keep[1] : products.find(p => p.brand === "bk").id;
