@@ -10,6 +10,7 @@
   body { background: #8b8d91; font: 15px/1.35 system-ui, "Segoe UI", sans-serif; padding: 16px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 340px)); gap: 20px; justify-content: center; }
   .label { color: #fff; font-weight: 700; margin-bottom: 8px; font-size: 1.05rem; }
+  [hidden] { display: none !important; }
   .phone { height: 640px; border-radius: 28px; overflow: hidden; padding: 18px 14px; box-shadow: 0 10px 30px #0005; display: flex; flex-direction: column; gap: 12px; }
   .head { display: flex; justify-content: space-between; align-items: center; }
   .tabs { display: flex; gap: 6px; }
@@ -72,9 +73,44 @@
   .d .note { background: #eff6ff; border-radius: 12px; padding: 12px; font-size: .9rem; }
 
   .dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .85rem; flex: none; }
+
+  /* Screen switch (top of the page) and clickable tabs */
+  .switch { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; gap: 8px; padding: 4px 0 14px; background: #8b8d91; }
+  .switch button { padding: 10px 22px; border: 0; border-radius: 99px; background: #fff6; font: inherit; font-weight: 700; cursor: pointer; }
+  .switch button.on { background: #111; color: #fff; }
+  .tabs span { cursor: pointer; }
+  .screen { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: none; }
+  .screen > * { flex: none; }
+
+  /* Shared pieces of Libero and Listino; each theme only changes the variables */
+  .a { --box: #1c1f23; --border: 1px solid #2c3137; --radius: 16px; --muted: #8d949c; --accent: #c6f432; --on-accent: #101214; }
+  .b { --box: #fffdf6; --border: 1px dashed #999; --radius: 0; --muted: #666; --accent: #1b1b1b; --on-accent: #fff; }
+  .c { --box: #fff; --border: 3px solid #151515; --radius: 10px; --muted: #555; --accent: #ffd23f; --on-accent: #151515; }
+  .d { --box: #fff; --border: 1px solid #e5e7eb; --radius: 12px; --muted: #6b7280; --accent: #2563eb; --on-accent: #fff; }
+  .lbl { font-size: .75rem; color: var(--muted); margin-bottom: 3px; }
+  .field { display: flex; justify-content: space-between; padding: 9px 12px; background: var(--box); border: var(--border); border-radius: var(--radius); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tile { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: var(--box); border: var(--border); border-radius: var(--radius); font-size: .68rem; font-weight: 700; text-align: center; line-height: 1.1; }
+  .tile b { font-size: 1.4rem; }
+  .tile:last-child { background: var(--accent); color: var(--on-accent); }
+  .cat { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
+  .list { background: var(--box); border: var(--border); border-radius: var(--radius); padding: 2px 10px; }
+  .lr { display: grid; grid-template-columns: 22px 1fr 66px 38px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #8883; }
+  .lr:last-child { border-bottom: 0; }
+  .lr small { display: block; font-size: .68rem; color: var(--muted); }
+  .lr .euro { text-align: right; font-weight: 700; }
+  .lr.th { font-size: .7rem; color: var(--muted); text-decoration: underline; }
+  .eye { color: var(--muted); width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .a .tile:last-child, .c .tile:last-child { font-weight: 800; }
+  .b .tile, .b .cat { text-transform: uppercase; }
+  .c .list { box-shadow: 5px 5px 0 #151515; }
+  .c .cat { font-family: Impact, "Arial Narrow Bold", sans-serif; font-weight: 400; font-size: 1.1rem; }
+  .c .lr .euro { font-family: Impact, "Arial Narrow Bold", sans-serif; font-weight: 400; font-size: 1.15rem; }
+  .d .list { border-width: 0; padding: 0; }
 </style>
 </head>
 <body>
+<div class="switch"><button data-screen="0" class="on">Confronti</button><button data-screen="1">Libero</button><button data-screen="2">Listino</button></div>
 <div class="grid">
 
 <section>
@@ -186,5 +222,42 @@
 </section>
 
 </div>
+<script>
+const eye = '<svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 20 20 4"/></svg>';
+const field = (label, value, end) => `<div><div class="lbl">${label}</div><div class="field"><span>${value}</span><span>${end}</span></div></div>`;
+const tiles = [["🍱", "Menu"], ["🍔", "Panini"], ["🍗", "Nuggets"], ["🍟", "Snack"], ["🥤", "Bevande"], ["🍦", "Dolci"], ["🥫", "Salse"], ["➕", "Aggiungi prodotto"]]
+  .map(([i, t]) => `<div class="tile"><b>${i}</b>${t}</div>`).join("");
+const items = [["McDonald's", "Hamburger", "106g", "1,80", 18, "#4f7d0e"], ["McDonald's", "Cheeseburger", "121g", "2,00", 18, "#4f7d0e"],
+  ["McDonald's", "Big Mac", "232g", "6,50", 11, "#8a5a12"], ["Burger King", "Whopper", "286g", "6,49", 13, "#6f6d10"],
+  ["Burger King", "Big King", "182g", "6,29", 9, "#8a2a12"]];
+const list = `<div class="tiles">${tiles}</div><div class="cat">Panini manzo</div><div class="list">
+  <div class="lr th"><span></span><span>Prodotto</span><span style="text-align:right">Prezzo</span><span>Value</span></div>` +
+  items.map(([brand, name, g, price, v, color]) => `<div class="lr">${eye}<div><small>${brand}</small><b>${name}</b><small>${g}</small></div>
+    <div class="euro">${price} €</div><div class="dot" style="background:${color}">${v}</div></div>`).join("") + `</div>`;
+// How many elements after the tabs make up one comparison in each theme
+const blockSize = { a: 3, b: 1, c: 2, d: 2 };
+const phones = [...document.querySelectorAll(".phone")];
+for (const phone of phones) {
+  const theme = Object.keys(blockSize).find(k => phone.classList.contains(k));
+  const content = [...phone.children].slice(2);
+  const pairs = document.createElement("div"), free = document.createElement("div"), full = document.createElement("div");
+  pairs.append(...content);
+  free.innerHTML = field("Primo prodotto", "Big Mac (McDonald's)", "▾") + field("Prezzo di prova", "6,50", "€") +
+    field("Secondo prodotto", "Whopper (Burger King)", "▾") + field("Prezzo di prova", "6,49", "€");
+  free.append(...content.slice(0, blockSize[theme]).map(el => el.cloneNode(true)));
+  full.innerHTML = list;
+  for (const s of [pairs, free, full]) { s.className = "screen"; phone.append(s); }
+}
+function show(i) {
+  document.querySelectorAll(".switch button").forEach((b, n) => b.classList.toggle("on", n === i));
+  for (const phone of phones) {
+    phone.querySelectorAll(".screen").forEach((s, n) => s.hidden = n !== i);
+    phone.querySelectorAll(".tabs span").forEach((s, n) => s.classList.toggle("on", n === i));
+  }
+}
+document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => show(+b.dataset.screen)));
+document.querySelectorAll(".tabs span").forEach(s => s.addEventListener("click", () => show([...s.parentElement.children].indexOf(s))));
+show(0);
+</script>
 </body>
 </html>
