@@ -254,7 +254,7 @@ function renderFreeResult() {
   const changed = Object.fromEntries(bk.map(p => [p.id, p]));
   const list = products.concat(bk), ix = { ...current, ...changed };
   const vals = computeValues(list);
-  const panels = picked.bk.map((id, row) => extrasPanel(current[id], row)).join("");
+  const panels = picked.bk.map((id, row) => (extrasOpen.has(row) ? extrasPanel(current[id], row) : "")).join(""); // closed rows show nothing
   out.innerHTML = (bk.length === 1 && mcd.length === 1 ? pairCard(bk[0], mcd[0], vals, ix, list, true) : basketCard(bk, mcd, vals, ix)) + panels;
 }
 // Two multiple purchases side by side: the higher Value wins; without weights, the cheaper one.
@@ -317,7 +317,12 @@ function extrasPanel(p, row) {
 }
 document.getElementById("fres").addEventListener("click", e => {
   const panel = e.target.closest(".extras");
-  if (e.target.closest(".extras summary")) { extrasOpen[panel.open ? "delete" : "add"](Number(panel.dataset.row)); return; }
+  if (e.target.closest(".extras summary")) { // closing: the panel disappears, only the row button remains
+    e.preventDefault();
+    extrasOpen.delete(Number(panel.dataset.row));
+    renderPicks("bk"); renderFreeResult();
+    return;
+  }
   const btn = e.target.closest("[data-top]");
   if (!btn) return;
   const row = Number(panel.dataset.row), c = choice(row, picked.bk[row]), i = btn.dataset.top;
