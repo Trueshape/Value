@@ -9,9 +9,17 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #101214; --card: #1c1f23; --ink: #f2f4f5; --muted: #98a0a8; --line: #30363d;
-    --mcd: #ff6b7d; --bk: #ff9a3d; --accent: #a9bacb; --on-accent: #101214;
+    --bg: #1b1820; --card: #262131; --ink: #efeaf6; --muted: #a59cb8; --line: #342d45;
+    --mcd: #ff6b7d; --bk: #ff9a3d; --accent: #b9a3ef; --on-accent: #1b1820;
   }
+  /* Entrance animations: the bar grows, the value pops in, the card rises. Off for reduced motion. */
+  @keyframes grow { from { width: 0; } }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .side { animation: rise .5s ease-out both; }
+  .side.win .bar i, .bar i { animation: grow .8s ease-out both; }
+  .side .dot { animation: pop .6s ease-out .25s both; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 16px 8px; max-width: 720px; margin: 0 auto; }
