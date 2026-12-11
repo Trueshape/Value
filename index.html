@@ -16,6 +16,10 @@
   @keyframes grow { from { width: 0; } }
   @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes tabin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  main > section { animation: tabin .3s ease-out both; }
+  body { transition: background-color .6s; }
+  .bgpick:active { transform: scale(.94); }
   .side { animation: rise .5s ease-out both; }
   .side.win .bar i, .bar i { animation: grow .8s ease-out both; }
   .side .dot { animation: pop .6s ease-out .25s both; }
@@ -586,12 +590,16 @@ document.getElementById("rst").addEventListener("click", () => {
 const BG_KEY = "ffc-bg", bgButton = document.getElementById("bg");
 const BACKGROUNDS = [["", "Default"], ["icons", "Icone fast food"], ["aurora", "Aurora"], ["waves", "Onde a strati"], ["neon", "Griglia neon"]];
 let bg = Math.max(0, BACKGROUNDS.findIndex(([id]) => id === localStorage.getItem(BG_KEY)));
-function showBackground() {
+function showBackground(animate) {
   const [id, name] = BACKGROUNDS[bg];
   document.body.dataset.bg = id;
+  // The new background fades in out of a light blur (opacity/filter only: neon already uses transform).
+  if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.body.animate([{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0)" }], { duration: 600, easing: "ease-out", pseudoElement: "::before" });
+  }
   bgButton.textContent = `Sfondo: ${name}`;
 }
-bgButton.addEventListener("click", () => { bg = (bg + 1) % BACKGROUNDS.length; showBackground(); localStorage.setItem(BG_KEY, BACKGROUNDS[bg][0]); });
+bgButton.addEventListener("click", () => { bg = (bg + 1) % BACKGROUNDS.length; showBackground(true); localStorage.setItem(BG_KEY, BACKGROUNDS[bg][0]); });
 showBackground();
 render();
 updateAddForm();
