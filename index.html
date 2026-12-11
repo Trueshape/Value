@@ -28,7 +28,7 @@
   body[data-bg="waves"]::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 170C50 140 100 200 200 160V300H0z' fill='%23342a52'/%3E%3Cpath d='M0 215C60 190 130 245 200 205V300H0z' fill='%234a3573'/%3E%3Cpath d='M0 255C70 235 120 285 200 245V300H0z' fill='%236b4a9c'/%3E%3C/svg%3E") center / 100% 100%; }
   body[data-bg="neon"] { background: #17121f; }
   body[data-bg="neon"]::before { top: auto; left: -60%; right: -60%; height: 45vh; background-image: linear-gradient(#e064c866 1.5px, transparent 1.5px), linear-gradient(90deg, #e064c866 1.5px, transparent 1.5px); background-size: 40px 40px; transform: perspective(45vh) rotateX(55deg); transform-origin: bottom; }
-  .bgpick { margin-top: 24px; }
+  .bgpick { display: block; margin: 24px 0 0 auto; padding: 6px 12px; font: inherit; font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); cursor: pointer; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 16px 8px; max-width: 720px; margin: 0 auto; }
   h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
@@ -155,8 +155,7 @@
     </div>
     <p class="msg" id="msg" role="status"></p>
   </section>
-  <label class="bgpick" for="bg">Sfondo</label>
-  <select id="bg"><option value="">Default</option><option value="icons">Icone fast food</option><option value="aurora">Aurora</option><option value="waves">Onde a strati</option><option value="neon">Griglia neon</option></select>
+  <button type="button" class="bgpick" id="bg" title="Tocca per cambiare sfondo"></button>
 </main>
 <script src="data.js"></script>
 <script src="logic.js"></script>
@@ -583,11 +582,17 @@ document.getElementById("rst").addEventListener("click", () => {
   if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche e i prodotti aggiunti andranno perse.")) return;
   products = structuredClone(SEED_PRODUCTS); save(); render(); updateAddForm(); msg("Listino ripristinato.");
 });
-const BG_KEY = "ffc-bg", bgSelect = document.getElementById("bg");
-bgSelect.value = localStorage.getItem(BG_KEY) || "";
-if (bgSelect.selectedIndex < 0) bgSelect.value = "";
-document.body.dataset.bg = bgSelect.value;
-bgSelect.addEventListener("change", () => { document.body.dataset.bg = bgSelect.value; localStorage.setItem(BG_KEY, bgSelect.value); });
+// Each tap on the small button moves to the next background.
+const BG_KEY = "ffc-bg", bgButton = document.getElementById("bg");
+const BACKGROUNDS = [["", "Default"], ["icons", "Icone fast food"], ["aurora", "Aurora"], ["waves", "Onde a strati"], ["neon", "Griglia neon"]];
+let bg = Math.max(0, BACKGROUNDS.findIndex(([id]) => id === localStorage.getItem(BG_KEY)));
+function showBackground() {
+  const [id, name] = BACKGROUNDS[bg];
+  document.body.dataset.bg = id;
+  bgButton.textContent = `Sfondo: ${name}`;
+}
+bgButton.addEventListener("click", () => { bg = (bg + 1) % BACKGROUNDS.length; showBackground(); localStorage.setItem(BG_KEY, BACKGROUNDS[bg][0]); });
+showBackground();
 render();
 updateAddForm();
 </script>
