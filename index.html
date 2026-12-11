@@ -21,6 +21,12 @@
   .side .dot { animation: pop .6s ease-out .25s both; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
   * { box-sizing: border-box; }
+  /* Backgrounds the user can pick; they sit in a fixed layer behind the page. */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  body[data-bg="icons"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' fill='none' stroke='%23b9a3ef' stroke-opacity='.18' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 22c0-14 28-14 28 0zM8 27h28M9 32h26c0 5-4 6-6 6H15c-2 0-6-1-6-6z'/%3E%3Cpath d='M56 60h22l-3 20H59zM60 60l-2-12M66 60V44M72 60l3-13'/%3E%3Cpath d='M62 12h16l-3 22H65zM70 12l4-8'/%3E%3Cpath d='M12 66a10 10 0 1 0 20 0a10 10 0 1 0-20 0M22 62v8M18 66h8'/%3E%3C/svg%3E"); }
+  body[data-bg="aurora"]::before { background-image: radial-gradient(circle at 10% 8%, #6d4bd0aa 0, transparent 45%), radial-gradient(circle at 95% 55%, #c2508f66 0, transparent 45%), radial-gradient(circle at 25% 100%, #ff9a3d44 0, transparent 45%); }
+  body[data-bg="waves"]::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 170C50 140 100 200 200 160V300H0z' fill='%23342a52'/%3E%3Cpath d='M0 215C60 190 130 245 200 205V300H0z' fill='%234a3573'/%3E%3Cpath d='M0 255C70 235 120 285 200 245V300H0z' fill='%236b4a9c'/%3E%3C/svg%3E") center / 100% 100%; }
+  .bgpick { margin-top: 24px; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 16px 8px; max-width: 720px; margin: 0 auto; }
   h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
@@ -147,6 +153,8 @@
     </div>
     <p class="msg" id="msg" role="status"></p>
   </section>
+  <label class="bgpick" for="bg">Sfondo</label>
+  <select id="bg"><option value="">Default</option><option value="icons">Icone fast food</option><option value="aurora">Aurora</option><option value="waves">Onde a strati</option></select>
 </main>
 <script src="data.js"></script>
 <script src="logic.js"></script>
@@ -573,6 +581,11 @@ document.getElementById("rst").addEventListener("click", () => {
   if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche e i prodotti aggiunti andranno perse.")) return;
   products = structuredClone(SEED_PRODUCTS); save(); render(); updateAddForm(); msg("Listino ripristinato.");
 });
+const BG_KEY = "ffc-bg", bgSelect = document.getElementById("bg");
+bgSelect.value = localStorage.getItem(BG_KEY) || "";
+if (bgSelect.selectedIndex < 0) bgSelect.value = "";
+document.body.dataset.bg = bgSelect.value;
+bgSelect.addEventListener("change", () => { document.body.dataset.bg = bgSelect.value; localStorage.setItem(BG_KEY, bgSelect.value); });
 render();
 updateAddForm();
 </script>
