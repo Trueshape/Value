@@ -20,6 +20,9 @@
   main > section { animation: tabin .3s ease-out both; }
   body { transition: background-color .6s; }
   .bgpick:active { transform: scale(.94); }
+  @keyframes sheen { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
+  .side.win { position: relative; overflow: hidden; }
+  .side.win::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, #ffffff26, transparent); pointer-events: none; animation: sheen 1s ease-out .7s both; }
   .side { animation: rise .5s ease-out both; }
   .side.win .bar i, .bar i { animation: grow .8s ease-out both; }
   .side .dot { animation: pop .6s ease-out .25s both; }
@@ -263,6 +266,37 @@ function renderFree() {
   renderPicks("bk"); renderPicks("mcd");
   renderFreeResult();
 }
+const motionOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Height slide for a row or panel that appears (open) or goes away (!open); done runs when it ends.
+function slide(el, open, done) {
+  if (!el || !motionOK()) { done?.(); return; }
+  const gone = { height: "0px", opacity: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0 }, shown = { height: el.offsetHeight + "px", opacity: 1 };
+  el.style.overflow = "hidden";
+  el.animate(open ? [gone, shown] : [shown, gone], { duration: 250, easing: "ease-out", fill: open ? "none" : "forwards" }).finished.then(() => { el.style.overflow = ""; done?.(); });
+}
+// Prices and Values count from the previous number to the new one.
+let lastNums = [];
+function tween(from, to, el, fmt) {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || from === to) return;
+  const start = performance.now();
+  const step = now => {
+    if (!el.isConnected || el.querySelector("input")) return;
+    const k = Math.min(1, (now - start) / 450);
+    el.textContent = fmt(from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function animateNumbers(out) {
+  const next = [];
+  out.querySelectorAll(".side").forEach((side, i) => {
+    const price = side.querySelector(".price"), dot = side.querySelector(".dot");
+    const p = parseFloat(price.textContent.replace(/[^\d,]/g, "").replace(",", ".")), v = /^\d+$/.test(dot.textContent) ? Number(dot.textContent) : NaN;
+    next[i] = { p, v };
+    if (lastNums[i] && motionOK()) { tween(lastNums[i].p, p, price, eur); tween(lastNums[i].v, v, dot, Math.round); }
+  });
+  lastNums = next;
+}
 function renderFreeResult() {
   const current = byId(), out = document.getElementById("fres");
   if (!picked.bk.length || !picked.mcd.length) {
@@ -277,6 +311,7 @@ function renderFreeResult() {
   const vals = computeValues(list);
   const panels = picked.bk.map((id, row) => (extrasOpen.has(row) ? extrasPanel(current[id], row) : "")).join(""); // closed rows show nothing
   out.innerHTML = (bk.length === 1 && mcd.length === 1 ? pairCard(bk[0], mcd[0], vals, ix, list, true) : basketCard(bk, mcd, vals, ix)) + panels;
+  animateNumbers(out);
 }
 // Two multiple purchases side by side: the higher Value wins; without weights, the cheaper one.
 function basketCard(bk, mcd, vals, ix) {
@@ -340,8 +375,9 @@ document.getElementById("fres").addEventListener("click", e => {
   const panel = e.target.closest(".extras");
   if (e.target.closest(".extras summary")) { // closing: the panel disappears, only the row button remains
     e.preventDefault();
-    extrasOpen.delete(Number(panel.dataset.row));
-    renderPicks("bk"); renderFreeResult();
+    if (panel.dataset.closing) return;
+    panel.dataset.closing = "1";
+    slide(panel, false, () => { extrasOpen.delete(Number(panel.dataset.row)); renderPicks("bk"); renderFreeResult(); });
     return;
   }
   const btn = e.target.closest("[data-top]");
@@ -368,19 +404,29 @@ document.getElementById("free").addEventListener("click", e => {
     const row = Number(extra.dataset.extras);
     extrasOpen[extrasOpen.has(row) ? "delete" : "add"](row);
     renderPicks("bk"); renderFreeResult();
-    document.querySelector(`.extras[data-row="${row}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const panel = document.querySelector(`.extras[data-row="${row}"]`);
+    slide(panel, true);
+    panel?.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   const add = e.target.closest("[data-add]"), remove = e.target.closest("[data-remove]");
   if (!add && !remove) return;
   const brand = add ? add.dataset.add : remove.dataset.remove;
-  if (add) { if (picked[brand].length) picked[brand].push(picked[brand].at(-1)); }
-  else {
+  if (add) {
+    if (picked[brand].length) picked[brand].push(picked[brand].at(-1));
+    savePicks(); renderPicks(brand); renderFreeResult();
+    slide(document.getElementById("picks-" + brand).lastElementChild, true);
+    return;
+  }
+  const row = remove.closest(".pickrow");
+  if (row.dataset.closing) return;
+  row.dataset.closing = "1";
+  slide(row, false, () => {
     const n = Number(remove.dataset.n);
     picked[brand].splice(n, 1);
     if (brand === "bk") { chosen.splice(n, 1); extrasOpen.clear(); }
-  }
-  savePicks(); renderPicks(brand); renderFreeResult();
+    savePicks(); renderPicks(brand); renderFreeResult();
+  });
 });
 document.getElementById("fres").addEventListener("change", e => {
   if (!e.target.dataset.choice) return;
@@ -446,6 +492,9 @@ function render() {
 document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
+  if (btn.dataset.tab === "list" && motionOK()) { // the first rows slide in one after the other
+    document.querySelectorAll("#rows .row").forEach((r, i) => r.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: Math.min(i, 14) * 25, easing: "ease-out", fill: "backwards" }));
+  }
 }));
 
 
