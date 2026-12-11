@@ -16,8 +16,6 @@
   @keyframes grow { from { width: 0; } }
   @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes tabin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  main > section { animation: tabin .3s ease-out both; }
   body { transition: background-color .6s; }
   .bgpick:active { transform: scale(.94); }
   @keyframes sheen { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
@@ -492,6 +490,10 @@ function render() {
 document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
+  if (motionOK()) { // the new page slides in from the side of its tab
+    const from = btn.dataset.tab === "list" ? 40 : -40;
+    document.getElementById(btn.dataset.tab).animate([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: "none" }], { duration: 400, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
   if (btn.dataset.tab === "list" && motionOK()) { // the first rows slide in one after the other
     document.querySelectorAll("#rows .row").forEach((r, i) => r.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: Math.min(i, 14) * 25, easing: "ease-out", fill: "backwards" }));
   }
