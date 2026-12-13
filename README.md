@@ -25,7 +25,7 @@ I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli
 
 ## Modifiche al listino
 
-- La bilancia con il **+** sotto l'occhio mette il prodotto nel confronto; diventa piena con la spunta, un altro tocco lo toglie.
+- L'icona **VS+** sotto l'occhio mette il prodotto nel confronto; diventa piena con la spunta, un altro tocco lo toglie.
 - Doppio clic sul peso di un prodotto per correggerlo (Invio salva, Esc annulla).
 - Listino → quadretto **Aggiungi prodotto** per inserire prodotti o menu; quelli aggiunti da te si possono eliminare.
 - L’occhio sbarrato a sinistra del nome nasconde un prodotto non più disponibile (da Listino e confronti). **Mostra tutti** (in alto nel Listino, sulla riga della prima categoria) lo fa rivedere, e l’occhio aperto lo rimette.
