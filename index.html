@@ -72,7 +72,7 @@
   .eur { position: relative; }
   .eur span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
   .eur input { padding-left: 28px; text-align: left; }
-  .pricein { width: 100%; font: inherit; font-size: 1.9rem; font-weight: 800; text-align: center; background: var(--bg); color: var(--ink); border: 1px solid var(--accent); border-radius: 8px; padding: 2px 4px; }
+  .pricein { display: block; height: 35px; font: inherit; font-size: 1.6rem; line-height: 1; font-weight: 800; text-align: center; background: var(--bg); color: var(--ink); border: 1px solid var(--accent); border-radius: 8px; padding: 0 4px; }
   [data-slot] { cursor: pointer; }
   select optgroup { background: #2a2e34; color: var(--ink); font-weight: 700; font-style: normal; }
   .row.head { padding-top: 0; font-size: .75rem; color: var(--muted); }
@@ -717,6 +717,7 @@ $("comp").addEventListener("click", e => {
   const inp = document.createElement("input");
   inp.type = "text"; inp.inputMode = "decimal"; inp.className = "pricein";
   const shown = el.textContent;
+  inp.style.width = el.offsetWidth + "px"; // same room as the price, so the card and its buttons stay where they are
   inp.value = inp.placeholder = priceText(target.price);
   inp.setAttribute("aria-label", "Prezzo senza extra");
   el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
