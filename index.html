@@ -119,7 +119,8 @@
   .partline button, #c-form button { flex: none; min-width: 40px; height: 40px; padding: 0 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
   .partline button:disabled { opacity: .35; cursor: default; }
   .partline .step { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-  .side .end { display: flex; align-items: center; gap: 4px; }
+  .side .low { align-items: flex-end; }
+  .side .end { display: flex; align-items: center; gap: 4px; margin-top: 18px; }
   .actions { display: flex; }
   .actions button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
   .actions button:hover, .actions button:focus-visible { color: var(--ink); }
@@ -228,6 +229,10 @@ function valueDot(id, vals, list = products) {
   return v == null ? `<span class="dot">n.d.</span>`
     : `<span class="dot" style="background:hsl(${valueHue(v, sameScale(id, vals, list))} 75% 30%)">${v}</span>`;
 }
+// Bottom of a card. With actions (Componi) they sit with the Value in the lower right corner.
+const foot = (meta, dot, extra, actions) => actions
+  ? `<div class="line low"><div>${meta}${extra}</div><span class="end">${actions}${dot}</span></div>`
+  : `<div class="line">${meta}${dot}</div>${extra}`;
 function side(p, r, vals, ix, slot = null, actions = "") {
   let extra = "";
   if (p.items && p.price > 0 && !p.extra) { const s = menuSavings(p, ix); if (s != null) extra = `<div class="meta">${s >= 0 ? "risparmi" : "spendi in più"} ${eur(Math.abs(s))} sul separato</div>`; }
@@ -239,7 +244,7 @@ function side(p, r, vals, ix, slot = null, actions = "") {
     <div class="line"><div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div></div>
       <div class="price"${slot == null ? "" : ` data-slot="${slot}" role="button" tabindex="0" title="Tocca per provare un altro prezzo"`}>${p.price > 0 ? eur(p.price) : "n.d."}</div></div>
     ${bar}
-    <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span class="end">${actions}<span title="Value">${valueDot(p.id, vals, Object.values(ix))}</span></span></div>${extra}</div>`;
+    ${foot(`<div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div>`, `<span title="Value">${valueDot(p.id, vals, Object.values(ix))}</span>`, extra, actions)}</div>`;
 }
 function verdict(a, b, r) {
   if (!(a.price > 0) || !(b.price > 0)) return `<div class="verdict tie">Confronto non possibile: manca un prezzo</div>`;
