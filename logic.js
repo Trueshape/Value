@@ -69,24 +69,6 @@ function rankItems(items, byId) {
   }).filter(g => g.rows.length);
 }
 
-function autoPairs(products) {
-  const byId = indexById(products);
-  // Nuggets by pieces, menus by price (same tier: Big Mac menu vs Big King menu), the rest by grams.
-  const size = p => (p.category === "nuggets" ? p.qty : p.category === "menu" ? p.price : gramsOf(p, byId)) || 0;
-  const pairs = [];
-  const shown = products.filter(p => !p.hidden); // hidden = no longer available
-  for (const m of shown.filter(p => p.brand === "mcd")) {
-    let cands = shown.filter(p => p.brand === "bk" && p.category === m.category);
-    // Menus: prefer menus whose main item (first) has the same category, e.g. beef with beef.
-    const mainCat = p => byId[(p.items || [])[0]]?.category;
-    if (m.category === "menu" && cands.some(c => mainCat(c) === mainCat(m))) cands = cands.filter(c => mainCat(c) === mainCat(m));
-    if (!cands.length) continue;
-    const bk = cands.reduce((best, c) => (Math.abs(size(c) - size(m)) < Math.abs(size(best) - size(m)) ? c : best));
-    pairs.push({ category: m.category, mcd: m, bk });
-  }
-  return pairs;
-}
-
 function menuSavings(menu, byId) {
   let sum = 0;
   for (const id of menu.items || []) {
@@ -143,9 +125,6 @@ function makeProduct(f, id) {
   if (f.category === "nuggets") return { ...p, qty: optional(f.qty), grams: optional(f.grams), unit: "pz", price };
   return { ...p, qty: optional(f.qty), unit: f.unit, price };
 }
-
-// Copy of the list with temporary prices {id: price|null}; null keeps the list price.
-const withPrices = (products, prices) => products.map(p => (prices[p.id] ? { ...p, price: prices[p.id] } : p));
 
 // "name": A to Z; "value": highest first; "price": cheapest first; reverse flips it; any other key keeps the list order. Missing data goes last.
 function sortProducts(items, key, vals, reverse = false) {
@@ -216,4 +195,4 @@ function sizeGroups(products) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { rankItems, compose, partsPrice, sizeGroups, withExtras, parsePrice, gramsOf, computeValues, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { rankItems, compose, partsPrice, sizeGroups, withExtras, parsePrice, gramsOf, computeValues, menuSavings, parseImport, makeProduct, sortProducts, valueHue, refreshWeights, setWeight, sameScale };

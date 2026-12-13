@@ -11,10 +11,10 @@
 - **Cosa fa, in una frase:** Questo progetto serve a capire quale prodotto McDonald's o Burger King conviene di più (grammi per euro) per chi ordina dalle app in Italia.
 - **Nicchia:** clienti italiani di fast food che ordinano da app.
 - **Finito quando:**
-  1. Abbinamenti automatici tra prodotti simili, con vincitore per grammi/euro (pezzi/euro per i nuggets, ml/euro per le bevande).
-  2. Abbinamento manuale di due prodotti qualsiasi della stessa unità.
+  1. Confronto tra più prodotti e offerte, con vincitore per grammi/euro (pezzi/euro per i nuggets, ml/euro per le bevande).
+  2. Offerte ricreate a mano da componenti, taglie, quantità, extra e prezzo.
   3. Prezzi modificabili e salvati nel browser, con Esporta/Importa JSON.
-- **Non include:** lettura automatica dei prezzi dalle app (scraping vietato dai ToS), prezzi per singolo ristorante, offerte e coupon.
+- **Non include:** lettura automatica dei prezzi dalle app (scraping vietato dai ToS), prezzi per singolo ristorante, lettura automatica di offerte e coupon (le offerte si ricreano a mano).
 
 ## 2. Tipo di progetto
 
@@ -33,16 +33,15 @@
 ## 5. Piano
 
 **Versione 1:**
-- [ ] Listino precaricato (indicativo) con peso/pezzi/ml dichiarati
-- [ ] Abbinamenti automatici per categoria con vincitore e differenza %
-- [ ] Confronto manuale
-- [ ] Modifica prezzi + Esporta/Importa + ripristino listino
+- [x] Listino precaricato (indicativo) con peso/pezzi/ml dichiarati
+- [x] Confronto di quanti prodotti e offerte si vuole, con vincitore e differenza %
+- [x] Offerte composte a mano, con extra per singolo prodotto
+- [x] Modifica prezzi + Esporta/Importa + ripristino listino
 
 **Dopo:**
-- Menu completi (panino + patatine + bibita)
-- Aggiunta di prodotti personalizzati
+- Offerte incluse in Esporta/Importa
 
 ## Stato
 
-- **Passo attuale:** 5, design in approvazione
-- **Prossima azione:** approvare `docs/superpowers/specs/2026-12-10-fastfood-compare-design.md`
+- **Passo attuale:** versione 1 online su GitHub Pages
+- **Prossima azione:** nessuna in corso

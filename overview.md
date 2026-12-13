@@ -1,7 +1,7 @@
 # Overview
 
 - `index.html` — interfaccia: schede Confronto, Listino; salvataggio in localStorage, Esporta/Importa.
-- `logic.js` — funzioni pure: prezzi, grammi, Value 0-100, confronti, abbinamenti automatici, risparmio menu, validazione import.
+- `logic.js` — funzioni pure: prezzi, grammi, Value 0-100, classifica, offerte composte, extra, risparmio menu, validazione import.
 - `data.js` — listino iniziale indicativo (`SEED_PRODUCTS`).
 - `logic.test.js` — test con `node --test`.
 - `Avvia Fastfood compare.bat` — avvia un server locale sulla porta 5201 e apre il browser.

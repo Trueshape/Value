@@ -38,19 +38,6 @@ test("menuSavings is components total minus menu price", () => {
   assert.strictEqual(L.menuSavings({ category: "menu", items: ["x", "y", "z"], price: 5.5 }, byId), 1.5);
 });
 
-test("autoPairs matches each mcd product with nearest bk of same category", () => {
-  const list = [
-    p("m1", { category: "manzo", qty: 200 }),
-    p("b1", { brand: "bk", category: "manzo", qty: 150 }),
-    p("b2", { brand: "bk", category: "manzo", qty: 280 }),
-    p("b3", { brand: "bk", category: "pollo", qty: 200 }),
-  ];
-  const pairs = L.autoPairs(list);
-  assert.strictEqual(pairs.length, 1);
-  assert.strictEqual(pairs[0].mcd.id, "m1");
-  assert.strictEqual(pairs[0].bk.id, "b1");
-});
-
 test("parseImport throws on invalid input", () => {
   assert.throws(() => L.parseImport("{"));
   assert.throws(() => L.parseImport('[{"id":"a"}]'));
@@ -64,17 +51,6 @@ test("seed list has unique ids and valid menu items", () => {
   for (const m of SEED_PRODUCTS.filter(p => p.category === "menu"))
     for (const id of m.items) assert.ok(ids.includes(id), id);
   assert.doesNotThrow(() => L.parseImport(JSON.stringify(SEED_PRODUCTS)));
-});
-
-test("menus pair with a menu whose main item has the same category", () => {
-  const list = [
-    p("m", { category: "manzo", qty: 200 }), p("mc", { category: "pollo", qty: 170 }),
-    p("w", { brand: "bk", category: "manzo", qty: 270 }), p("c", { brand: "bk", category: "pollo", qty: 200 }),
-    p("mm", { category: "menu", items: ["m"] }),
-    p("bw", { brand: "bk", category: "menu", items: ["w"] }), p("bc", { brand: "bk", category: "menu", items: ["c"] }),
-  ];
-  const pair = L.autoPairs(list).find(x => x.mcd.id === "mm");
-  assert.strictEqual(pair.bk.id, "bw");
 });
 
 test("parseImport rejects unsafe or inconsistent data", () => {
@@ -94,18 +70,6 @@ test("parseImport rejects unsafe or inconsistent data", () => {
   assert.strictEqual(L.parseImport(bad(d => { d[0].qty = null; })).length, 2);
 });
 
-test("menus pair by nearest menu price, not by total weight", () => {
-  const list = [
-    p("bigmac", { category: "manzo", qty: 219 }), p("fm", { category: "patatine", qty: 114 }), p("cm", { unit: "ml", qty: 400 }),
-    p("dc", { brand: "bk", category: "manzo", qty: 165 }), p("wh", { brand: "bk", category: "manzo", qty: 290 }),
-    p("bf", { brand: "bk", category: "patatine", qty: 116 }), p("bc", { brand: "bk", unit: "ml", qty: 450 }),
-    p("mm", { category: "menu", items: ["bigmac", "fm", "cm"], price: 9.6 }),
-    p("mdc", { brand: "bk", category: "menu", items: ["dc", "bf", "bc"], price: 8.1 }),
-    p("mwh", { brand: "bk", category: "menu", items: ["wh", "bf", "bc"], price: 9.99 }),
-  ];
-  assert.strictEqual(L.autoPairs(list).find(x => x.mcd.id === "mm").bk.id, "mwh");
-});
-
 test("makeProduct builds valid products and rejects bad input", () => {
   const base = { brand: "mcd", category: "manzo", name: " Nuovo ", qty: "150", unit: "g", price: "4,50" };
   assert.deepStrictEqual(L.makeProduct(base, "custom-1"),
@@ -119,22 +83,6 @@ test("makeProduct builds valid products and rejects bad input", () => {
   assert.throws(() => L.makeProduct({ ...base, price: "" }, "c"), /prezzo/);
   assert.throws(() => L.makeProduct({ ...base, qty: "abc" }, "c"), /quantità/);
   assert.throws(() => L.makeProduct({ ...base, category: "menu", items: [""] }, "c"), /menu/);
-});
-
-test("withPrices applies temporary prices without touching the list", () => {
-  const list = [p("a", { price: 2 }), p("b", { price: 3 })];
-  const tmp = L.withPrices(list, { a: 5, b: null });
-  assert.deepStrictEqual(tmp.map(x => x.price), [5, 3]);
-  assert.strictEqual(list[0].price, 2);
-});
-
-test("autoPairs skips hidden products and picks the next closest", () => {
-  const list = [
-    p("m1", { category: "manzo", qty: 200 }), p("m2", { category: "manzo", qty: 100, hidden: true }),
-    p("b1", { brand: "bk", category: "manzo", qty: 210, hidden: true }),
-    p("b2", { brand: "bk", category: "manzo", qty: 300 }),
-  ];
-  assert.deepStrictEqual(L.autoPairs(list).map(x => [x.mcd.id, x.bk.id]), [["m1", "b2"]]);
 });
 
 test("sortProducts orders by Value (high first) or price (low first), missing last", () => {
