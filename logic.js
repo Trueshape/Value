@@ -26,17 +26,7 @@ function withExtras(p, picks) {
   const used = picks.filter(x => x.n > 0);
   if (!used.length || !(p.price > 0)) return p;
   const total = key => used.reduce((s, x) => s + x[key] * x.n, 0);
-  return { ...p, price: Math.round((p.price + total("price")) * 100) / 100, addGrams: total("grams"), extra: true };
-}
-
-// Several products bought together: totals, and a Value weighted by what each one costs.
-function basketTotal(items, vals, byId) {
-  const sum = f => items.reduce((s, p) => s + f(p), 0);
-  const priced = items.every(p => p.price > 0);
-  const price = priced ? Math.round(sum(p => p.price) * 100) / 100 : null;
-  const grams = items.every(p => gramsOf(p, byId) != null) ? sum(p => gramsOf(p, byId)) : null;
-  const value = priced && items.every(p => vals[p.id] != null) ? Math.round(sum(p => vals[p.id] * p.price) / price) : null;
-  return { price, grams, value };
+  return { ...p, price: Math.round((p.price + total("price")) * 100) / 100, addPrice: total("price"), addGrams: total("grams"), extra: true };
 }
 
 function gramsPerEuro(p, byId) {
@@ -67,33 +57,13 @@ function sameScale(id, vals, products) {
   return Object.fromEntries(Object.entries(vals).filter(([k]) => byId[base(k)] && isDrink(byId[base(k)]) === drink));
 }
 
-// Returns {winner: id|null, mode, diffPct}. Higher yield wins; with mode "price" the cheaper wins.
-function compare(a, b, products) {
-  const byId = indexById(products);
-  if (isDrink(a) !== isDrink(b)) return { winner: null, mode: "mixed", diffPct: 0 };
-  let mode = "value", ya, yb;
-  if (a.category === "nuggets" && b.category === "nuggets" && a.qty > 0 && b.qty > 0 && a.price > 0 && b.price > 0) {
-    mode = "pieces"; ya = a.qty / a.price; yb = b.qty / b.price;
-  } else {
-    ya = gramsPerEuro(a, byId); yb = gramsPerEuro(b, byId);
-    if (ya == null || yb == null) {
-      mode = "price";
-      if (!(a.price > 0) || !(b.price > 0)) return { winner: null, mode, diffPct: 0 };
-      ya = 1 / a.price; yb = 1 / b.price;
-    }
-  }
-  if (Math.abs(ya - yb) < 1e-9) return { winner: null, mode, diffPct: 0 };
-  const [w, hi, lo] = ya > yb ? [a, ya, yb] : [b, yb, ya];
-  return { winner: w.id, mode, diffPct: (hi / lo - 1) * 100 };
-}
-
 // Any number of products, best first; food and drinks ranked apart. behind = how much more (%) the first one gives.
-// As in compare(): one missing weight and the group is ranked on price only. No price = last, behind null.
+// Only nuggets: pieces per euro. One missing weight and the group is ranked on price only. No price = last, behind null.
 function rankItems(items, byId) {
   return [false, true].map(drink => {
     const group = items.filter(p => isDrink(p) === drink);
-    const mode = group.some(p => p.price > 0 && gramsOf(p, byId) == null) ? "price" : "value";
-    const score = p => (!(p.price > 0) ? 0 : mode === "price" ? 1 / p.price : gramsPerEuro(p, byId));
+    const mode = group.every(p => p.category === "nuggets" && p.qty > 0) ? "pieces" : group.some(p => p.price > 0 && gramsOf(p, byId) == null) ? "price" : "value";
+    const score = p => (!(p.price > 0) ? 0 : mode === "price" ? 1 / p.price : mode === "pieces" ? p.qty / p.price : gramsPerEuro(p, byId));
     const sorted = [...group].sort((a, b) => score(b) - score(a));
     return { drink, mode, rows: sorted.map(p => ({ p, behind: score(p) ? (score(sorted[0]) / score(p) - 1) * 100 : null })) };
   }).filter(g => g.rows.length);
@@ -123,7 +93,7 @@ function menuSavings(menu, byId) {
     if (!byId[id] || !(byId[id].price > 0)) return null;
     sum += byId[id].price;
   }
-  return Math.round((sum - menu.price) * 100) / 100;
+  return Math.round((sum + (menu.addPrice || 0) - menu.price) * 100) / 100;
 }
 
 const CATEGORIES = ["manzo", "pollo", "altri", "nuggets", "patatine", "contorni", "bevande", "dolci", "salse", "menu"];
@@ -212,16 +182,24 @@ function refreshWeights(saved, seed) {
 
 // A hand-built offer {id, name, brand, price, parts: [{id, n}]} as a product, scored like a menu.
 // null when it has no components or one of them is no longer in the list.
-function compose(offer, products) {
+// extrasOf(part, k) gives the extras of the k-th unit of a part, as withExtras picks: they add to the offer price.
+function compose(offer, products, extrasOf = () => []) {
   const byId = indexById(products);
   if (!offer.parts.length || !offer.parts.every(x => byId[x.id])) return null;
   const items = offer.parts.flatMap(x => Array(x.n).fill(x.id));
   const name = offer.name.trim() || offer.parts.map(x => `${x.n}× ${byId[x.id].name}`).join(" + ");
-  const out = { id: offer.id, brand: offer.brand, name, category: "menu", items, unit: "g", price: offer.price };
+  const base = { id: offer.id, brand: offer.brand, name, category: "menu", items, unit: "g", price: offer.price };
+  const out = withExtras(base, offer.parts.flatMap(x => Array.from({ length: x.n }, (_, k) => extrasOf(x, k)).flat()));
   if (!items.every(id => isDrink(byId[id]))) return out;
   // Drinks only: they go on the drink scale, which reads the quantity instead of the items.
   const ml = items.map(id => gramsOf(byId[id], byId));
   return { ...out, category: "bevande", unit: "ml", qty: ml.every(g => g != null) ? ml.reduce((s, g) => s + g, 0) : null };
+}
+
+// What the components cost bought one by one, null if a price is missing.
+function partsPrice(parts, byId) {
+  if (!parts.every(x => byId[x.id]?.price > 0)) return null;
+  return Math.round(parts.reduce((s, x) => s + byId[x.id].price * x.n, 0) * 100) / 100;
 }
 
 // Products that differ only in the size at the end of the name: [{base, variants: [{id, size}]}].
@@ -238,4 +216,4 @@ function sizeGroups(products) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { rankItems, compose, sizeGroups, basketTotal, withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { rankItems, compose, partsPrice, sizeGroups, withExtras, parsePrice, gramsOf, computeValues, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };

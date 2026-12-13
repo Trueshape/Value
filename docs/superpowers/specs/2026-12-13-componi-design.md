@@ -3,6 +3,8 @@
 **Scopo:** ricreare a mano le offerte flash che il listino non ha e confrontarle, senza caricare file.
 
 ## Comportamento
+> Aggiornamento: dal 2026-12-13 questa lista è la pagina Confronto e sostituisce Confronto libero. Gli extra si scelgono per singola unità (`xs`) e si sommano al prezzo dell'offerta.
+
 - Terza scheda "Componi": una sola lista da confrontare. In fondo una card con **+**; toccandola si sceglie "Prodotto del listino" o "Nuova offerta" (nome facoltativo, catena, componenti con taglia e quantità, prezzo finale).
 - Ogni voce aggiunta resta nell'ordine di inserimento e la migliore è evidenziata; la card **+** torna sotto. Le offerte create si modificano sul posto; tutte le voci si possono togliere.
 - Componenti: qualsiasi prodotto del listino, menu compresi, della catena scelta.

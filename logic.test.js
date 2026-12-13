@@ -25,32 +25,6 @@ test("price 0 or missing qty gives null Value", () => {
   assert.strictEqual(v.a, 100);
 });
 
-test("nuggets use grams in mixed comparisons and pieces between nuggets", () => {
-  const n1 = p("n1", { category: "nuggets", unit: "pz", qty: 6, grams: 100, price: 5 });
-  const n2 = p("n2", { brand: "bk", category: "nuggets", unit: "pz", qty: 9, grams: 140, price: 6 });
-  const d = p("d", { category: "manzo", unit: "g", qty: 400, price: 2 }); // food, so the scales match
-  const all = [n1, n2, d];
-  const mixed = L.compare(n1, d, all);
-  assert.strictEqual(mixed.mode, "value");
-  assert.strictEqual(mixed.winner, "d");
-  const nug = L.compare(n1, n2, all);
-  assert.strictEqual(nug.mode, "pieces");
-  assert.strictEqual(nug.winner, "n2");
-  assert.strictEqual(Math.round(nug.diffPct), 25); // 1.5 vs 1.2 pz/€
-});
-
-test("equal yields give no winner", () => {
-  const r = L.compare(p("a"), p("b", { brand: "bk" }), [p("a"), p("b")]);
-  assert.strictEqual(r.winner, null);
-});
-
-test("missing quantity falls back to price", () => {
-  const a = p("a", { qty: null, price: 2 }), b = p("b", { price: 3 });
-  const r = L.compare(a, b, [a, b]);
-  assert.strictEqual(r.mode, "price");
-  assert.strictEqual(r.winner, "a");
-});
-
 test("menu grams sum components and are null if one is missing", () => {
   const items = [p("x", { qty: 200 }), p("y", { qty: null })];
   const byId = Object.fromEntries(items.map(i => [i.id, i]));
@@ -247,14 +221,6 @@ test("refreshWeights appends seed products missing from a saved list", () => {
   assert.deepStrictEqual(out.map(p => [p.id, p.qty, p.price]), [["a", 2, 5], ["b", 3, 4]]);
 });
 
-test("basketTotal sums price and grams and weighs the Value by price", () => {
-  const a = p("a", { category: "manzo", qty: 200, price: 6 });
-  const b = p("b", { category: "bevande", qty: 400, price: 2 });
-  const ix = { a, b };
-  assert.deepStrictEqual(L.basketTotal([a, b, b], { a: 40, b: 80 }, ix), { price: 10, grams: 1000, value: 56 });
-  assert.deepStrictEqual(L.basketTotal([a, { ...b, qty: null }], { a: 40, b: null }, { a, b: { ...b, qty: null } }), { price: 8, grams: null, value: null });
-});
-
 test("parseImport rejects negative or zero prices and quantities", () => {
   const base = [{ id: "mcd-a", brand: "mcd", name: "A", category: "manzo", unit: "g", qty: 100, price: 5 },
     { id: "bk-b", brand: "bk", name: "B", category: "manzo", unit: "g", qty: 100, price: 3 }];
@@ -295,14 +261,6 @@ test("sameScale keeps the scale of a row copy (id with ~row) and of its product"
   assert.deepStrictEqual(Object.keys(sameScale("mcd-coke~1", vals, products)).sort(), ["mcd-coke", "mcd-coke~1"]);
 });
 
-test("compare gives no winner between a drink and food: the two scales are not comparable", () => {
-  const { compare } = require("./logic.js");
-  const coke = { id: "c", brand: "mcd", name: "Coca", category: "bevande", qty: 400, unit: "ml", price: 2 };
-  const burger = { id: "b", brand: "bk", name: "Hamburger", category: "manzo", qty: 100, unit: "g", price: 1 };
-  const r = compare(coke, burger, [coke, burger]);
-  assert.deepStrictEqual([r.winner, r.mode], [null, "mixed"]);
-});
-
 const parts = [
   p("fries", { category: "patatine", qty: 100, price: 2 }),
   p("coke", { qty: 400, price: 3, unit: "ml" }),
@@ -314,7 +272,7 @@ test("compose sums components by quantity with the final offer price", () => {
   const list = parts.concat(o), byId = Object.fromEntries(list.map(x => [x.id, x]));
   assert.strictEqual(L.gramsOf(o, byId), 600);
   assert.strictEqual(L.menuSavings(o, byId), 3); // 2*2 + 3 - 4
-  assert.strictEqual(L.compare(o, parts[0], list).winner, "comp-1"); // 150 g/€ vs 50
+  assert.strictEqual(L.rankItems([parts[0], o], byId)[0].rows[0].p.id, "comp-1"); // 150 g/€ vs 50
 });
 
 test("compose of drinks only is scored as a drink", () => {
@@ -357,4 +315,28 @@ test("rankItems falls back to price when a weight is missing and puts unpriced l
   const [food] = L.rankItems(items, Object.fromEntries(items.map(x => [x.id, x])));
   assert.strictEqual(food.mode, "price");
   assert.deepStrictEqual(food.rows.map(r => [r.p.id, r.behind]), [["c", 0], ["b", 100], ["a", null]]);
+});
+
+test("rankItems uses pieces between nuggets and grams when something else is in the group", () => {
+  const n1 = p("n1", { category: "nuggets", unit: "pz", qty: 6, grams: 200, price: 5 });
+  const n2 = p("n2", { category: "nuggets", unit: "pz", qty: 9, grams: 140, price: 6 });
+  const beef = p("b", { category: "manzo", qty: 400, price: 2 });
+  const rank = items => L.rankItems(items, Object.fromEntries(items.map(x => [x.id, x])))[0];
+  assert.deepStrictEqual([rank([n1, n2]).mode, rank([n1, n2]).rows[0].p.id, Math.round(rank([n1, n2]).rows[1].behind)], ["pieces", "n2", 25]);
+  assert.deepStrictEqual([rank([n1, n2, beef]).mode, rank([n1, n2, beef]).rows.map(r => r.p.id)], ["value", ["b", "n1", "n2"]]);
+});
+
+test("compose adds the extras of each single unit to price and grams", () => {
+  const offer = { id: "comp-4", name: "", brand: "mcd", price: 4, parts: [{ id: "fries", n: 2 }] };
+  const o = L.compose(offer, parts, (part, k) => (k === 1 ? [{ price: 0.9, grams: 20, n: 2 }] : []));
+  const byId = Object.fromEntries(parts.map(x => [x.id, x]));
+  assert.strictEqual(o.price, 5.8);
+  assert.strictEqual(L.gramsOf(o, byId), 240);
+  assert.strictEqual(L.menuSavings(o, byId), 0); // the extras cost the same either way
+});
+
+test("partsPrice sums the components and is null when a price is missing", () => {
+  const byId = { a: p("a", { price: 1.1 }), b: p("b", { price: 2.2 }), c: p("c", { price: null }) };
+  assert.strictEqual(L.partsPrice([{ id: "a", n: 2 }, { id: "b", n: 1 }], byId), 4.4);
+  assert.strictEqual(L.partsPrice([{ id: "a", n: 1 }, { id: "c", n: 1 }], byId), null);
 });

@@ -16,3 +16,4 @@
 2026-12-10 — Value su due scale separate, cibo e bevande — con una scala sola l'acqua (100) schiacciava metà dei prodotti a 11 o meno
 2026-12-10 — Confronto libero: cambiare il prezzo tappando il prezzo grande lo salva anche nel listino (collegati), sostituisce il prezzo di prova temporaneo
 2026-12-13 — Scheda Componi: un'offerta composta è calcolata come un menu (solo bevande = scala bevande) e salvata a parte dal listino — riusa Value e confronti senza sporcare la classifica
+2026-12-13 — Confronto libero e Componi uniti in una pagina sola (lista di card con +) — facevano la stessa cosa; gli extra sono per singola unità e si sommano al prezzo dell'offerta
