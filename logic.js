@@ -87,6 +87,18 @@ function compare(a, b, products) {
   return { winner: w.id, mode, diffPct: (hi / lo - 1) * 100 };
 }
 
+// Any number of products, best first; food and drinks ranked apart. behind = how much more (%) the first one gives.
+// As in compare(): one missing weight and the group is ranked on price only. No price = last, behind null.
+function rankItems(items, byId) {
+  return [false, true].map(drink => {
+    const group = items.filter(p => isDrink(p) === drink);
+    const mode = group.some(p => p.price > 0 && gramsOf(p, byId) == null) ? "price" : "value";
+    const score = p => (!(p.price > 0) ? 0 : mode === "price" ? 1 / p.price : gramsPerEuro(p, byId));
+    const sorted = [...group].sort((a, b) => score(b) - score(a));
+    return { drink, mode, rows: sorted.map(p => ({ p, behind: score(p) ? (score(sorted[0]) / score(p) - 1) * 100 : null })) };
+  }).filter(g => g.rows.length);
+}
+
 function autoPairs(products) {
   const byId = indexById(products);
   // Nuggets by pieces, menus by price (same tier: Big Mac menu vs Big King menu), the rest by grams.
@@ -226,4 +238,4 @@ function sizeGroups(products) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { compose, sizeGroups, basketTotal, withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { rankItems, compose, sizeGroups, basketTotal, withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };

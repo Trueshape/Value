@@ -7,7 +7,7 @@
 - Componenti: qualsiasi prodotto del listino, menu compresi, della catena scelta.
 - Taglia: menu a parte per patatine, contorni, bevande, nuggets e menu (le taglie sono prodotti distinti del listino).
 - Offerte salvate nel browser (localStorage `ffc-compose`); si possono modificare ed eliminare.
-- Confronto: contro un prodotto del listino o un'altra offerta salvata.
+- Confronto: quanti elementi si vuole (bozza, offerte salvate, prodotti del listino) in classifica per quantità/euro; cibo e bevande separati (`rankItems`).
 
 ## Calcolo
 - L'offerta diventa un prodotto come un menu (`compose` in `logic.js`): grammi = somma dei componenti, prezzo = prezzo finale.

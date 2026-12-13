@@ -342,3 +342,19 @@ test("sizeGroups joins the sizes of sides and drinks but not of burger names", (
     ["Patatine", ["medie", "King"]], ["Cappuccino", ["normale", "grande"]], ["Spicy King", ["normale"]],
   ]);
 });
+
+test("rankItems orders any number of items by yield, drinks apart", () => {
+  const items = [p("a", { category: "manzo", qty: 100 }), p("b", { category: "manzo", qty: 300 }), p("c", { category: "pollo", qty: 200 }), p("d", { qty: 500 })];
+  const [food, drink] = L.rankItems(items, Object.fromEntries(items.map(x => [x.id, x])));
+  assert.strictEqual(food.mode, "value");
+  assert.deepStrictEqual(food.rows.map(r => [r.p.id, Math.round(r.behind)]), [["b", 0], ["c", 50], ["a", 200]]);
+  assert.strictEqual(drink.drink, true);
+  assert.deepStrictEqual(drink.rows.map(r => r.p.id), ["d"]);
+});
+
+test("rankItems falls back to price when a weight is missing and puts unpriced last", () => {
+  const items = [p("a", { category: "manzo", price: null }), p("b", { category: "manzo", qty: null, price: 4 }), p("c", { category: "manzo", price: 2 })];
+  const [food] = L.rankItems(items, Object.fromEntries(items.map(x => [x.id, x])));
+  assert.strictEqual(food.mode, "price");
+  assert.deepStrictEqual(food.rows.map(r => [r.p.id, r.behind]), [["c", 0], ["b", 100], ["a", null]]);
+});
