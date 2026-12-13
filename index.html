@@ -743,14 +743,14 @@ function renderComp() {
   const groups = rankItems(chosen, ix), rank = new Map();
   for (const g of groups) g.rows.forEach((row, i) => {
     const ranked = g.rows.length > 1 && row.behind != null;
-    rank.set(row.p, { pos: ranked ? `${i + 1}°` : "", r: { mode: g.mode, diffPct: row.behind || 0, winner: ranked ? (row.behind ? g.rows[0].p.id : row.p.id) : null } });
+    rank.set(row.p, { mode: g.mode, diffPct: row.behind || 0, winner: ranked ? (row.behind ? g.rows[0].p.id : row.p.id) : null });
   });
   const cards = list.map((e, i) => {
     if (pending?.at === i) return formHtml();
     const p = items[i];
-    return `<div class="rankhead"><span>${p ? rank.get(p).pos : ""}</span><span class="actions">
+    return `<div class="rankhead"><span></span><span class="actions">
       ${e.type === "offer" ? `<button type="button" data-edit="${i}" aria-label="Modifica" title="Modifica">${PENCIL}</button>` : ""}<button type="button" data-remove-entry="${i}" aria-label="Togli" title="Togli">${TRASH}</button></span></div>
-      <div class="pair">${p ? side(p, rank.get(p).r, vals, ix) : `<div class="side">${esc(offerName(e, i))}: contiene prodotti non più in listino.</div>`}</div>`;
+      <div class="pair">${p ? side(p, rank.get(p), vals, ix) : `<div class="side">${esc(offerName(e, i))}: contiene prodotti non più in listino.</div>`}</div>`;
   }).join("");
   const verdicts = groups.map(g => {
     const [first, second] = g.rows;
