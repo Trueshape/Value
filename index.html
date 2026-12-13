@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Fastfood compare UI: tabs Confronto libero / Listino. Logic in logic.js, seed in data.js. -->
+<!-- Fastfood compare UI: tabs Confronto libero / Componi / Listino. Logic in logic.js, seed in data.js. -->
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -112,12 +112,24 @@
   .tools button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
   .msg { font-size: .85rem; margin-top: 8px; }
   [hidden] { display: none !important; }
+  .part { display: grid; grid-template-columns: 40% 1fr; gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .part .partline { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+  .partline select { flex: 1; }
+  .partline b { min-width: 2ch; text-align: center; }
+  .partline button, .saved button, #c-addpart { flex: none; min-width: 40px; height: 40px; padding: 0 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .partline button:disabled { opacity: .35; cursor: default; }
+  .partline .step { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .saved { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .saved .info { flex: 1; min-width: 0; }
+  #comp .card select + select { margin-top: 6px; }
+  @media (max-width: 480px) { .part { grid-template-columns: 1fr; } }
   @media (min-width: 720px) { .row { grid-template-columns: 34px 1fr 130px 60px; } }
 </style>
 </head>
 <body>
 <nav role="tablist">
   <button role="tab" data-tab="free" aria-selected="true">Confronto libero</button>
+  <button role="tab" data-tab="comp" aria-selected="false">Componi</button>
   <button role="tab" data-tab="list" aria-selected="false">Listino</button>
 </nav>
 <main>
@@ -125,6 +137,25 @@
     <label for="fa">Burger King</label><div id="picks-bk"></div>
     <label for="fb">McDonald's</label><div id="picks-mcd"></div>
     <div id="fres" style="margin-top:12px"></div>
+  </section>
+  <section id="comp" hidden>
+    <h2>La tua offerta</h2>
+    <div class="card">
+      <label for="c-name">Nome (facoltativo)</label><input type="text" id="c-name" maxlength="60">
+      <label for="c-brand">Catena</label><select id="c-brand"></select>
+      <label>Componenti</label><div id="c-parts"></div>
+      <button type="button" id="c-addpart">+ Aggiungi componente</button>
+      <label for="c-price">Prezzo finale dell'offerta</label><div class="eur"><span>€</span><input type="text" inputmode="decimal" id="c-price"></div>
+      <div class="tools"><button type="button" id="c-save">Salva offerta</button><button type="button" id="c-new">Nuova offerta</button></div>
+      <p class="msg" id="c-msg" role="status"></p>
+    </div>
+    <div id="c-saved"></div>
+    <h2>Confronta con</h2>
+    <div class="card">
+      <select id="c-mode" aria-label="Con cosa confrontare"><option value="item">Un prodotto del listino</option><option value="offer">Un'altra offerta salvata</option></select>
+      <div id="c-vs" style="margin-top:6px"></div>
+    </div>
+    <div id="c-res"></div>
   </section>
   <section id="list" hidden>
     <button class="showall" id="showall"></button>
@@ -188,7 +219,7 @@ function qtyText(p, ix) {
 // A weight is an estimate if the product or, for a menu, one of its components is in ESTIMATED_WEIGHTS.
 function isEstimated(p, ix) {
   const id = p.id.split("~")[0], item = i => ESTIMATED_WEIGHTS.includes(i);
-  return item(id) || (p.category === "menu" && (p.items || []).some(item)) || (ix && (p.items || []).some(i => ix[i] && item(i)));
+  return item(id) || (p.category === "menu" && (p.items || []).some(item)) || (ix && (p.items || []).some(i => ix[i] && isEstimated(ix[i], ix)));
 }
 function qtyBase(p, ix) {
   if (p.extra && p.category !== "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g con extra` : "quantità n.d."; }
@@ -202,14 +233,14 @@ function yieldText(p, ix, mode) {
   const g = gramsOf(p, ix);
   return g ? `${num(g / p.price)}${p.unit === "ml" ? " ml" : "g"}/€` : "solo prezzo";
 }
-function valueDot(id, vals) {
+function valueDot(id, vals, list = products) {
   const v = vals[id];
   return v == null ? `<span class="dot">n.d.</span>`
-    : `<span class="dot" style="background:hsl(${valueHue(v, sameScale(id, vals, products))} 75% 30%)">${v}</span>`;
+    : `<span class="dot" style="background:hsl(${valueHue(v, sameScale(id, vals, list))} 75% 30%)">${v}</span>`;
 }
 function side(p, r, vals, ix, slot = null) {
   let extra = "";
-  if (p.category === "menu" && !p.extra) { const s = menuSavings(p, ix); if (s != null) extra = `<div class="meta">${s >= 0 ? "risparmi" : "spendi in più"} ${eur(Math.abs(s))} sul separato</div>`; }
+  if (p.items && p.price > 0 && !p.extra) { const s = menuSavings(p, ix); if (s != null) extra = `<div class="meta">${s >= 0 ? "risparmi" : "spendi in più"} ${eur(Math.abs(s))} sul separato</div>`; }
   const win = r.winner === p.id;
   // Bar = how much this product gives per euro compared with the winner of the pair.
   const share = !r.winner || win ? 100 : 100 / (1 + r.diffPct / 100);
@@ -218,7 +249,7 @@ function side(p, r, vals, ix, slot = null) {
     <div class="line"><div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div></div>
       <div class="price"${slot == null ? "" : ` data-slot="${slot}" role="button" tabindex="0" title="Tocca per provare un altro prezzo"`}>${p.price > 0 ? eur(p.price) : "n.d."}</div></div>
     ${bar}
-    <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span title="Value">${valueDot(p.id, vals)}</span></div>${extra}</div>`;
+    <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span title="Value">${valueDot(p.id, vals, Object.values(ix))}</span></div>${extra}</div>`;
 }
 function verdict(a, b, r) {
   if (!(a.price > 0) || !(b.price > 0)) return `<div class="verdict tie">Confronto non possibile: manca un prezzo</div>`;
@@ -484,14 +515,15 @@ function renderList(vals, ix) {
 }
 function render() {
   const vals = computeValues(products), ix = byId();
-  renderFree(); renderList(vals, ix);
+  renderFree(); renderList(vals, ix); renderComp();
 }
 
 document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => {
+  const lastTab = [...btn.parentElement.children].findIndex(b => b.getAttribute("aria-selected") === "true");
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === btn));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== btn.dataset.tab);
   if (motionOK()) { // the new page slides in from the side of its tab
-    const from = btn.dataset.tab === "list" ? 40 : -40;
+    const tabs = [...btn.parentElement.children], from = tabs.indexOf(btn) > lastTab ? 40 : -40;
     document.getElementById(btn.dataset.tab).animate([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: "none" }], { duration: 400, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
   if (btn.dataset.tab === "list" && motionOK()) { // the first rows slide in one after the other
@@ -602,6 +634,8 @@ $("rows").addEventListener("click", e => {
   if (!id) return;
   const menu = products.find(p => p.items?.includes(id));
   if (menu) { msg(`Prima elimina il menu "${menu.name}" che contiene questo prodotto.`); return; }
+  const offer = comp.saved.find(o => o.parts.some(x => x.id === id));
+  if (offer) { msg(`Prima elimina l'offerta "${offerName(offer)}" (scheda Componi) che contiene questo prodotto.`); return; }
   if (!confirm(`Eliminare "${byId()[id].name}"?`)) return;
   products = products.filter(p => p.id !== id); save(); render(); updateAddForm(); msg("Prodotto eliminato.");
 });
@@ -636,6 +670,134 @@ document.getElementById("file").addEventListener("change", async e => {
 document.getElementById("rst").addEventListener("click", () => {
   if (!confirm("Ripristinare i prezzi indicativi? Le tue modifiche e i prodotti aggiunti andranno perse.")) return;
   products = structuredClone(SEED_PRODUCTS); save(); render(); updateAddForm(); msg("Listino ripristinato.");
+});
+// Componi: offers built piece by piece, saved apart from the price list.
+const COMP_KEY = "ffc-compose";
+const newDraft = (brand = "mcd") => ({ id: "", name: "", brand, price: null, parts: [{ id: "", n: 1 }] });
+const comp = loadComp();
+function loadComp() {
+  const empty = { saved: [], draft: newDraft(), vs: { mode: "item", brand: "bk", cat: "menu", id: "", offer: "" } };
+  const valid = o => o && typeof o.id === "string" && /^[\w-]{0,60}$/.test(o.id) && typeof o.name === "string" && Object.hasOwn(BRAND, o.brand)
+    && (o.price === null || o.price > 0) && Array.isArray(o.parts) && o.parts.every(x => x && typeof x.id === "string" && Number.isInteger(x.n) && x.n >= 1 && x.n <= 20);
+  try {
+    const s = JSON.parse(localStorage.getItem(COMP_KEY));
+    if (s) return { saved: s.saved.filter(valid), draft: valid(s.draft) ? s.draft : empty.draft, vs: { ...empty.vs, ...s.vs } };
+  } catch (e) {} // invalid saved data → start empty
+  return empty;
+}
+const saveComp = () => localStorage.setItem(COMP_KEY, JSON.stringify(comp));
+const offerName = o => compose(o, products)?.name || o.name || "senza nome";
+const opts = (list, selected) => list.map(([v, t]) => `<option value="${esc(v)}"${v === selected ? " selected" : ""}>${esc(t)}</option>`).join("");
+const catsOf = brand => ["menu", ...Object.keys(CAT).filter(c => c !== "menu")].filter(c => visibleIn(brand, c).length);
+const firstOf = (brand, cat) => visibleIn(brand, cat)[0]?.id || "";
+
+function renderParts() {
+  const ix = byId(), d = comp.draft;
+  d.parts = d.parts.filter(x => !x.id || ix[x.id]?.brand === d.brand); // gone or of the other chain
+  if (!d.parts.length) d.parts = [{ id: "", n: 1 }];
+  const cats = catsOf(d.brand);
+  $("c-parts").innerHTML = d.parts.map((part, i) => {
+    part.id ||= firstOf(d.brand, cats[0]);
+    const cat = ix[part.id].category;
+    const list = visibleIn(d.brand, cat);
+    if (!list.some(p => p.id === part.id)) list.push(ix[part.id]); // hidden since it was chosen
+    // Sizes go from the smallest to the biggest, names stay in alphabetical order.
+    const groups = sizeGroups([...list].sort((a, b) => (gramsOf(a, ix) || 0) - (gramsOf(b, ix) || 0))).sort((a, b) => a.base.localeCompare(b.base, "it", { numeric: true }));
+    const group = groups.find(g => g.variants.some(v => v.id === part.id));
+    const size = group.variants.length > 1
+      ? `<select data-part="id" data-i="${i}" aria-label="Dimensione, componente ${i + 1}">${opts(group.variants.map(v => [v.id, v.size]), part.id)}</select>` : "<span></span>";
+    return `<div class="part">
+      <select data-part="cat" data-i="${i}" aria-label="Categoria, componente ${i + 1}">${opts(cats.map(c => [c, CAT[c]]), cat)}</select>
+      <select data-part="group" data-i="${i}" aria-label="Prodotto, componente ${i + 1}">${opts(groups.map(g => [g.variants.some(v => v.id === part.id) ? part.id : g.variants[0].id, g.base]), part.id)}</select>
+      <div class="partline">${size}<div class="step">
+        <button type="button" data-step="-1" data-i="${i}" aria-label="Diminuisci quantità"${part.n <= 1 ? " disabled" : ""}>−</button><b>${part.n}</b>
+        <button type="button" data-step="1" data-i="${i}" aria-label="Aumenta quantità"${part.n >= 20 ? " disabled" : ""}>+</button></div>
+        ${d.parts.length > 1 ? `<button type="button" data-droppart="${i}" aria-label="Togli il componente ${i + 1}">×</button>` : ""}</div></div>`;
+  }).join("");
+}
+function renderVs() {
+  const vs = comp.vs;
+  $("c-mode").value = vs.mode;
+  if (vs.mode === "offer") {
+    if (!comp.saved.some(o => o.id === vs.offer)) vs.offer = comp.saved.find(o => o.id !== comp.draft.id)?.id || comp.saved[0]?.id || "";
+    $("c-vs").innerHTML = comp.saved.length ? `<select data-vs="offer" aria-label="Offerta salvata">${opts(comp.saved.map(o => [o.id, offerName(o)]), vs.offer)}</select>`
+      : `<p class="meta">Nessuna offerta salvata: compilane una e premi Salva offerta.</p>`;
+    return;
+  }
+  const cats = catsOf(vs.brand);
+  if (!cats.includes(vs.cat)) vs.cat = cats[0];
+  if (!visibleIn(vs.brand, vs.cat).some(p => p.id === vs.id)) vs.id = firstOf(vs.brand, vs.cat);
+  $("c-vs").innerHTML = `<select data-vs="brand" aria-label="Catena da confrontare">${opts(Object.entries(BRAND), vs.brand)}</select>
+    <select data-vs="cat" aria-label="Categoria da confrontare">${opts(cats.map(c => [c, CAT[c]]), vs.cat)}</select>
+    <select data-vs="id" aria-label="Prodotto da confrontare">${opts(visibleIn(vs.brand, vs.cat).map(p => [p.id, p.name]), vs.id)}</select>`;
+}
+function renderSaved() {
+  const vals = computeValues(products);
+  $("c-saved").innerHTML = comp.saved.length ? `<h2>Offerte salvate</h2>` + comp.saved.map(o => {
+    const p = compose(o, products);
+    const value = p ? computeValues(products.concat(p))[p.id] : null;
+    return `<div class="card saved"><div class="info"><div class="brand ${o.brand}">${BRAND[o.brand]}</div><div class="name">${esc(offerName(o))}</div>
+      <div class="meta">${eur(o.price)}${p ? ` · Value ${value ?? "n.d."}` : " · contiene prodotti non più in listino"}</div></div>
+      <button type="button" data-edit="${esc(o.id)}">Modifica</button><button type="button" data-drop="${esc(o.id)}" aria-label="Elimina ${esc(offerName(o))}">×</button></div>`;
+  }).join("") : "";
+}
+function renderCompResult() {
+  const ix = byId(), vs = comp.vs;
+  const a = compose({ ...comp.draft, id: "comp-draft" }, products);
+  const other = comp.saved.find(o => o.id === vs.offer);
+  const b = vs.mode === "item" ? ix[vs.id] : other && compose(other, products);
+  if (!a || !b) { $("c-res").innerHTML = ""; return; }
+  const list = products.concat(a, vs.mode === "offer" ? b : []);
+  $("c-res").innerHTML = pairCard(a, b, computeValues(list), Object.fromEntries(list.map(p => [p.id, p])), list);
+}
+function renderComp() {
+  const d = comp.draft;
+  $("c-name").value = d.name;
+  $("c-brand").innerHTML = opts(Object.entries(BRAND), d.brand);
+  $("c-price").value = d.price ? String(d.price).replace(".", ",") : "";
+  $("c-price").classList.remove("bad");
+  $("c-save").textContent = d.id ? "Salva modifiche" : "Salva offerta";
+  renderParts(); renderSaved(); renderVs(); renderCompResult();
+  saveComp();
+}
+const compMsg = t => $("c-msg").textContent = t;
+$("comp").addEventListener("change", e => {
+  const el = e.target, d = comp.draft;
+  compMsg("");
+  if (el.id === "c-name") d.name = el.value;
+  else if (el.id === "c-price") { d.price = parsePrice(el.value); el.classList.toggle("bad", !!el.value.trim() && d.price == null); }
+  else if (el.id === "c-brand") { d.brand = el.value; d.parts = []; comp.vs.brand = d.brand === "bk" ? "mcd" : "bk"; comp.vs.id = ""; renderParts(); renderVs(); }
+  else if (el.id === "c-mode") { comp.vs.mode = el.value; renderVs(); }
+  else if (el.dataset.vs) { comp.vs[el.dataset.vs] = el.value; renderVs(); }
+  else if (el.dataset.part) {
+    const part = d.parts[el.dataset.i];
+    part.id = el.dataset.part === "cat" ? firstOf(d.brand, el.value) : el.value;
+    renderParts();
+  }
+  renderCompResult(); saveComp();
+});
+$("comp").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const d = comp.draft, { step, i, droppart, edit, drop } = btn.dataset;
+  if (step) d.parts[i].n = Math.min(20, Math.max(1, d.parts[i].n + Number(step)));
+  else if (droppart) d.parts.splice(Number(droppart), 1);
+  else if (btn.id === "c-addpart") d.parts.push({ id: "", n: 1 });
+  else if (btn.id === "c-new") comp.draft = newDraft(d.brand);
+  else if (edit) comp.draft = structuredClone(comp.saved.find(o => o.id === edit));
+  else if (drop) {
+    if (!confirm(`Eliminare l'offerta "${offerName(comp.saved.find(o => o.id === drop))}"?`)) return;
+    comp.saved = comp.saved.filter(o => o.id !== drop);
+    if (d.id === drop) d.id = "";
+  } else if (btn.id === "c-save") {
+    if (!d.price) { compMsg("Scrivi il prezzo finale dell'offerta."); $("c-price").focus(); return; }
+    d.id ||= "comp-" + Date.now().toString(36);
+    const at = comp.saved.findIndex(o => o.id === d.id);
+    comp.saved.splice(at < 0 ? comp.saved.length : at, 1, structuredClone(d));
+  }
+  renderComp();
+  compMsg(btn.id === "c-save" ? "Offerta salvata." : "");
+  if (edit) $("c-name").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 // Each tap on the small button moves to the next background.
 const BG_KEY = "ffc-bg", bgButton = document.getElementById("bg");

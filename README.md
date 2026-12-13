@@ -10,6 +10,10 @@ I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella s
 - In locale: doppio clic su `Avvia Fastfood compare.bat` (serve Python), oppure apri `index.html`.
 - Test: `node --test`
 
+## Componi
+
+Ricrea un'offerta lampo che il listino non ha: scegli catena, componenti (con taglia e quantità) e prezzo finale, poi confrontala con un prodotto del listino o con un'altra offerta salvata. Le offerte restano nel browser; non sono incluse in Esporta/Importa.
+
 ## Backup
 
 I prezzi modificati restano nel browser (localStorage). Per salvarli o spostarli su un altro dispositivo: Listino → **Esporta** (file JSON), poi **Importa** sull'altro dispositivo. Tieni i file esportati fuori dal repo.

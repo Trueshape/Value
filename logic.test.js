@@ -302,3 +302,43 @@ test("compare gives no winner between a drink and food: the two scales are not c
   const r = compare(coke, burger, [coke, burger]);
   assert.deepStrictEqual([r.winner, r.mode], [null, "mixed"]);
 });
+
+const parts = [
+  p("fries", { category: "patatine", qty: 100, price: 2 }),
+  p("coke", { qty: 400, price: 3, unit: "ml" }),
+];
+
+test("compose sums components by quantity with the final offer price", () => {
+  const o = L.compose({ id: "comp-1", name: "Flash", brand: "mcd", price: 4, parts: [{ id: "fries", n: 2 }, { id: "coke", n: 1 }] }, parts);
+  assert.strictEqual(o.category, "menu");
+  const list = parts.concat(o), byId = Object.fromEntries(list.map(x => [x.id, x]));
+  assert.strictEqual(L.gramsOf(o, byId), 600);
+  assert.strictEqual(L.menuSavings(o, byId), 3); // 2*2 + 3 - 4
+  assert.strictEqual(L.compare(o, parts[0], list).winner, "comp-1"); // 150 g/€ vs 50
+});
+
+test("compose of drinks only is scored as a drink", () => {
+  const o = L.compose({ id: "comp-2", name: "", brand: "mcd", price: 2, parts: [{ id: "coke", n: 2 }] }, parts);
+  assert.strictEqual(o.category, "bevande");
+  assert.strictEqual(o.qty, 800);
+  assert.strictEqual(o.name, "2× coke");
+});
+
+test("compose returns null with no parts or a part no longer in the list", () => {
+  const base = { id: "comp-3", name: "x", brand: "mcd", price: 2 };
+  assert.strictEqual(L.compose({ ...base, parts: [] }, parts), null);
+  assert.strictEqual(L.compose({ ...base, parts: [{ id: "gone", n: 1 }] }, parts), null);
+});
+
+test("sizeGroups joins the sizes of sides and drinks but not of burger names", () => {
+  const groups = L.sizeGroups([
+    p("a", { name: "Patatine medie", category: "patatine" }),
+    p("b", { name: "Patatine King", category: "patatine" }),
+    p("c", { name: "Cappuccino" }),
+    p("d", { name: "Cappuccino grande" }),
+    p("e", { name: "Spicy King", category: "manzo" }),
+  ]);
+  assert.deepStrictEqual(groups.map(g => [g.base, g.variants.map(v => v.size)]), [
+    ["Patatine", ["medie", "King"]], ["Cappuccino", ["normale", "grande"]], ["Spicy King", ["normale"]],
+  ]);
+});

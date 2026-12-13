@@ -198,5 +198,32 @@ function refreshWeights(saved, seed) {
   }).concat(seed.filter(s => !have[s.id]).map(s => ({ ...s })));
 }
 
+// A hand-built offer {id, name, brand, price, parts: [{id, n}]} as a product, scored like a menu.
+// null when it has no components or one of them is no longer in the list.
+function compose(offer, products) {
+  const byId = indexById(products);
+  if (!offer.parts.length || !offer.parts.every(x => byId[x.id])) return null;
+  const items = offer.parts.flatMap(x => Array(x.n).fill(x.id));
+  const name = offer.name.trim() || offer.parts.map(x => `${x.n}× ${byId[x.id].name}`).join(" + ");
+  const out = { id: offer.id, brand: offer.brand, name, category: "menu", items, unit: "g", price: offer.price };
+  if (!items.every(id => isDrink(byId[id]))) return out;
+  // Drinks only: they go on the drink scale, which reads the quantity instead of the items.
+  const ml = items.map(id => gramsOf(byId[id], byId));
+  return { ...out, category: "bevande", unit: "ml", qty: ml.every(g => g != null) ? ml.reduce((s, g) => s + g, 0) : null };
+}
+
+// Products that differ only in the size at the end of the name: [{base, variants: [{id, size}]}].
+const SIZED = ["patatine", "contorni", "bevande", "nuggets", "menu"]; // elsewhere "King" is part of the name
+function sizeGroups(products) {
+  const groups = new Map();
+  for (const p of products) {
+    const m = SIZED.includes(p.category) && p.name.match(/^(.*?) (piccol[aei]|regolari|medi[aoe]?|grand[ei]|large|king|\d+ pz)$/i);
+    const base = m ? m[1] : p.name;
+    if (!groups.has(base)) groups.set(base, { base, variants: [] });
+    groups.get(base).variants.push({ id: p.id, size: m ? m[2] : "normale" });
+  }
+  return [...groups.values()];
+}
+
 if (typeof module !== "undefined")
-  module.exports = { basketTotal, withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { compose, sizeGroups, basketTotal, withExtras, parsePrice, gramsOf, computeValues, compare, autoPairs, menuSavings, parseImport, makeProduct, withPrices, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
