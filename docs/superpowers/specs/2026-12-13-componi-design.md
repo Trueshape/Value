@@ -12,9 +12,9 @@
 - Lista salvata nel browser (localStorage `ffc-compose-list`). Cibo e bevande hanno classifiche separate (`rankItems`).
 
 ## Calcolo
-- L'offerta diventa un prodotto come un menu (`compose` in `logic.js`): grammi = somma dei componenti, prezzo = prezzo finale.
+- L'offerta diventa un prodotto come un menu (`compose` in `logic.js`): grammi = somma del cibo, bibite in ml a parte, prezzo = prezzo finale.
 - Solo bevande: scala Value delle bevande. Altrimenti scala cibo (come i menu).
-- Peso mancante in un componente: confronto solo sul prezzo (regola già esistente).
+- Peso mancante: la voce va in fondo senza classifica; solo prezzo se i pesi confrontabili sono meno di due.
 
 ## Approcci valutati
 1. **Offerta come menu** (scelto): riusa Value, confronto e risparmio.

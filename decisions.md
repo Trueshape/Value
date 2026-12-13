@@ -17,3 +17,5 @@
 2026-12-10 — Confronto libero: cambiare il prezzo tappando il prezzo grande lo salva anche nel listino (collegati), sostituisce il prezzo di prova temporaneo
 2026-12-13 — Scheda Componi: un'offerta composta è calcolata come un menu (solo bevande = scala bevande) e salvata a parte dal listino — riusa Value e confronti senza sporcare la classifica
 2026-12-13 — Confronto libero e Componi uniti in una pagina sola (lista di card con +) — facevano la stessa cosa; gli extra sono per singola unità e si sommano al prezzo dell'offerta
+2026-12-13 — Le bibite dentro menu e offerte non contano nei grammi (si mostrano i ml a parte) — cinque acque portavano un Big Mac da Value 15 a 100
+2026-12-13 — Chi non ha il peso va in fondo senza cambiare la classifica degli altri; le offerte usano la scala Value del listino (massimo 100) — un solo elemento falsava tutti gli altri

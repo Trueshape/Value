@@ -2,15 +2,19 @@
 // Loaded by index.html as a script and by logic.test.js through module.exports.
 
 function parsePrice(str) {
-  const n = parseFloat(String(str).trim().replace(",", "."));
+  let t = String(str).trim();
+  t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, ""); // the last separator is the decimal one
+  const n = parseFloat(t);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-// Grams (ml count as grams). Nuggets use declared grams, menus sum their components.
+// Grams (for a drink on its own, ml). Nuggets use declared grams, menus sum their food: drinks are left out (see drinkMl),
+// or a few bottles of water would beat any sandwich.
 function gramsOf(p, byId) {
   if (p.category === "menu") {
     let sum = 0;
     for (const id of p.items || []) {
+      if (byId[id] && isDrink(byId[id])) continue;
       const g = byId[id] ? gramsOf(byId[id], byId) : null;
       if (g == null) return null;
       sum += g;
@@ -21,12 +25,17 @@ function gramsOf(p, byId) {
   return g > 0 ? g + (p.addGrams || 0) : null;
 }
 
-// Copy of the product with toppings, side or drink changes: picks are [{price, grams, n}].
+// Ml of the drinks inside a menu or offer.
+function drinkMl(p, byId) {
+  return (p.items || []).reduce((s, id) => s + (!byId[id] ? 0 : isDrink(byId[id]) ? byId[id].qty || 0 : drinkMl(byId[id], byId)), p.addMl || 0);
+}
+
+// Copy of the product with toppings, side or drink changes: picks are [{price, grams, ml, n}].
 function withExtras(p, picks) {
   const used = picks.filter(x => x.n > 0);
   if (!used.length || !(p.price > 0)) return p;
-  const total = key => used.reduce((s, x) => s + x[key] * x.n, 0);
-  return { ...p, price: Math.round((p.price + total("price")) * 100) / 100, addPrice: total("price"), addGrams: total("grams"), extra: true };
+  const total = key => used.reduce((s, x) => s + (x[key] || 0) * x.n, 0);
+  return { ...p, price: Math.round((p.price + total("price")) * 100) / 100, addPrice: total("price"), addGrams: total("grams"), addMl: total("ml"), extra: true };
 }
 
 function gramsPerEuro(p, byId) {
@@ -39,13 +48,14 @@ const indexById = products => Object.fromEntries(products.map(p => [p.id, p]));
 // Drinks and food are scored separately, otherwise water (100) flattens every food score.
 const isDrink = p => p.category === "bevande";
 
-function computeValues(products) {
-  const byId = indexById(products);
-  const yields = products.map(p => (p.hidden ? null : gramsPerEuro(p, byId))); // hidden = out of the ranking
-  const best = drink => Math.max(0, ...yields.filter((y, i) => y != null && isDrink(products[i]) === drink));
+// others: offers and copies with extras, scored on the scale of the list without moving it (100 at most).
+function computeValues(products, others = []) {
+  const all = products.concat(others), byId = indexById(all);
+  const yields = all.map(p => (p.hidden ? null : gramsPerEuro(p, byId))); // hidden = out of the ranking
+  const best = drink => Math.max(0, ...yields.filter((y, i) => i < products.length && y != null && isDrink(all[i]) === drink));
   const bestDrink = best(true), bestFood = best(false);
   const out = {};
-  products.forEach((p, i) => { out[p.id] = yields[i] != null ? Math.round(100 * yields[i] / (isDrink(p) ? bestDrink : bestFood)) : null; });
+  all.forEach((p, i) => { out[p.id] = yields[i] != null ? Math.min(100, Math.round(100 * yields[i] / (isDrink(p) ? bestDrink : bestFood))) : null; });
   return out;
 }
 
@@ -58,12 +68,13 @@ function sameScale(id, vals, products) {
 }
 
 // Any number of products, best first; food and drinks ranked apart. behind = how much more (%) the first one gives.
-// Only nuggets: pieces per euro. One missing weight and the group is ranked on price only. No price = last, behind null.
+// Only nuggets: pieces per euro. A product with no weight or price goes last, behind null.
+// With fewer than two weights to compare, the group is ranked on price only.
 function rankItems(items, byId) {
   return [false, true].map(drink => {
     const group = items.filter(p => isDrink(p) === drink);
-    const mode = group.every(p => p.category === "nuggets" && p.qty > 0) ? "pieces" : group.some(p => p.price > 0 && gramsOf(p, byId) == null) ? "price" : "value";
-    const score = p => (!(p.price > 0) ? 0 : mode === "price" ? 1 / p.price : mode === "pieces" ? p.qty / p.price : gramsPerEuro(p, byId));
+    const mode = group.every(p => p.category === "nuggets" && p.qty > 0) ? "pieces" : group.filter(p => p.price > 0).length > 1 && group.filter(p => gramsPerEuro(p, byId) != null).length < 2 ? "price" : "value";
+    const score = p => (!(p.price > 0) ? 0 : mode === "price" ? 1 / p.price : mode === "pieces" ? p.qty / p.price : gramsPerEuro(p, byId) || 0);
     const sorted = [...group].sort((a, b) => score(b) - score(a));
     return { drink, mode, rows: sorted.map(p => ({ p, behind: score(p) ? (score(sorted[0]) / score(p) - 1) * 100 : null })) };
   }).filter(g => g.rows.length);
@@ -195,4 +206,4 @@ function sizeGroups(products) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { rankItems, compose, partsPrice, sizeGroups, withExtras, parsePrice, gramsOf, computeValues, menuSavings, parseImport, makeProduct, sortProducts, valueHue, refreshWeights, setWeight, sameScale };
+  module.exports = { drinkMl, rankItems, compose, partsPrice, sizeGroups, withExtras, parsePrice, gramsOf, computeValues, menuSavings, parseImport, makeProduct, sortProducts, valueHue, refreshWeights, setWeight, sameScale };

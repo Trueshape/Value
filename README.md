@@ -4,6 +4,8 @@ Web app che confronta prodotti McDonald's e Burger King Italia per **quantità p
 
 I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella scheda Listino.
 
+Nei menu e nelle offerte contano solo i grammi di cibo: le bibite sono indicate in ml, a parte.
+
 ## Avvio
 
 - Online: GitHub Pages (vedi link nel repo).

@@ -211,7 +211,7 @@ function isEstimated(p, ix) {
 }
 function qtyBase(p, ix) {
   if (p.extra && p.category !== "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g con extra` : "quantità n.d."; }
-  if (p.category === "menu") { const g = gramsOf(p, ix); return g ? `${num(g)}g totali` : "quantità n.d."; }
+  if (p.category === "menu") { const g = gramsOf(p, ix), ml = drinkMl(p, ix); return g ? `${num(g)}g${ml ? ` + ${num(ml)} ml` : " totali"}` : "quantità n.d."; }
   if (p.unit === "pz") return `${p.qty} pz${p.grams ? ` · ${p.grams}g` : ""}`;
   return p.qty ? `${p.qty}${p.unit === "g" ? "" : " "}${p.unit}` : "quantità n.d.";
 }
@@ -497,10 +497,10 @@ function unitPicks(part, k) {
   const picks = toppingsOf(p).map(([name, price], i) => ({ price, grams: BK_TOPPING_GRAMS[name], n: c.top[i] || 0 }));
   if (p.category === "menu") { // the grams of a side or drink are compared with the fries or drink of this menu size
     const size = p.id.endsWith("-l") ? "l" : p.id.endsWith("-k") ? "king" : "m";
-    const swap = (opt, def) => ({ price: opt[1], grams: opt[2] == null ? 0 : opt[2] - def, n: 1 });
-    picks.push(swap(BK_SIDES[c.side], byId()[`bk-fries-${size}`].qty), swap(BK_DRINKS[c.drink], byId()[`bk-coke-${size}`].qty));
+    const swap = (opt, id, key) => ({ price: opt[1], [key]: opt[2] == null || !byId()[id]?.qty ? 0 : opt[2] - byId()[id].qty, n: 1 });
+    picks.push(swap(BK_SIDES[c.side], `bk-fries-${size}`, "grams"), swap(BK_DRINKS[c.drink], `bk-coke-${size}`, "ml"));
   }
-  return picks.filter(x => x.n && (x.price || x.grams));
+  return picks.filter(x => x.n && (x.price || x.grams || x.ml));
 }
 const unfolded = new WeakSet(); // choices whose panel is open, and entries whose extras are shown on the card
 // One foldable panel per unit. where = index of the card, or "form"; j = index of the component.
@@ -600,14 +600,17 @@ const TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 1
 // still: the cards are the same, only their numbers change: no entrance animation, prices and Values count to the new number.
 function renderComp(still = false) {
   const current = byId(), before = still ? cardNumbers() : [];
+  const edited = list[pending?.at];
   list = list.filter(e => e.type !== "item" || current[e.id]);
+  if (edited) { pending.at = list.indexOf(edited); if (pending.at < 0) pending = null; } // the cards above may be gone
+  for (const e of list) if (e.auto) e.price = partsPrice(e.parts, current) || e.price; // follows the price list
   const items = list.map((e, i) => (e.type === "item" ? { ...withExtras(current[e.id], unitPicks(e, 0)), id: `${e.id}~${i}`, hidden: false } : compose({ ...e, id: `comp-${i}`, name: offerName(e, i) }, products, unitPicks))); // each card is its own copy
   const chosen = items.filter(Boolean), all = products.concat(chosen);
-  const ix = Object.fromEntries(all.map(p => [p.id, p])), vals = computeValues(all);
+  const ix = Object.fromEntries(all.map(p => [p.id, p])), vals = computeValues(products, chosen);
   const groups = rankItems(chosen, ix), rank = new Map();
   for (const g of groups) g.rows.forEach((row, i) => {
     const ranked = g.rows.length > 1 && row.behind != null;
-    rank.set(row.p, { mode: g.mode, diffPct: row.behind || 0, winner: ranked ? (row.behind ? g.rows[0].p.id : row.p.id) : null });
+    rank.set(row.p, { mode: row.behind == null ? "price" : g.mode, diffPct: row.behind || 0, winner: ranked ? (row.behind ? g.rows[0].p.id : row.p.id) : null });
   });
   const cards = list.map((e, i) => {
     if (pending?.at === i) return formHtml();
