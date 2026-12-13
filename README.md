@@ -12,7 +12,7 @@ I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella s
 
 ## Componi
 
-Ricrea un'offerta lampo che il listino non ha: scegli catena, componenti (con taglia e quantità) e prezzo finale, poi confrontala: nel confronto entrano quanti elementi vuoi (offerte salvate e prodotti del listino), in classifica. Le offerte restano nel browser; non sono incluse in Esporta/Importa.
+Ricrea un'offerta lampo che il listino non ha: scegli catena, componenti (con taglia e quantità) e prezzo finale, Con **+ Nuova offerta** ne crei quante vuoi: si salvano da sole e quelle con un prezzo entrano in classifica insieme ai prodotti del listino che aggiungi. Le offerte restano nel browser; non sono incluse in Esporta/Importa.
 
 ## Backup
 
