@@ -120,8 +120,10 @@
   .partline button:disabled { opacity: .35; cursor: default; }
   .partline .step { margin-left: auto; display: flex; align-items: center; gap: 6px; }
   .rankhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 4px 4px; font-size: .85rem; font-weight: 700; }
-  .rankhead button { flex: none; font: inherit; font-weight: 400; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; }
-  .rankhead .actions { display: flex; gap: 12px; }
+  .rankhead button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .rankhead button:hover, .rankhead button:focus-visible { color: var(--ink); }
+  .rankhead svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .rankhead .actions { display: flex; gap: 4px; }
   .addcard { width: 100%; min-height: 140px; margin-top: 16px; border: 2px dashed var(--accent); border-radius: 22px; background: var(--card); color: var(--accent); font: inherit; font-size: 3.5rem; line-height: 1; cursor: pointer; }
   .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
   .choose button { min-height: 140px; margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink); }
@@ -730,6 +732,8 @@ function addSlot() {
   return `<div class="choose"><button type="button" class="addcard" data-new="item">Prodotto del listino</button>
     <button type="button" class="addcard" data-new="offer">Nuova offerta</button><button type="button" class="cancel" data-cancel>Annulla</button></div>`;
 }
+const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>`;
+const TRASH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`;
 function renderComp() {
   const current = byId();
   list = list.filter(e => e.type !== "item" || current[e.id]);
@@ -745,7 +749,7 @@ function renderComp() {
     if (pending?.at === i) return formHtml();
     const p = items[i], label = e.type === "item" ? "Dal listino" : "Creato da te";
     return `<div class="rankhead"><span>${p ? rank.get(p).pos : ""}${label}</span><span class="actions">
-      ${e.type === "offer" ? `<button type="button" data-edit="${i}">Modifica</button>` : ""}<button type="button" data-remove-entry="${i}">Togli</button></span></div>
+      ${e.type === "offer" ? `<button type="button" data-edit="${i}" aria-label="Modifica" title="Modifica">${PENCIL}</button>` : ""}<button type="button" data-remove-entry="${i}" aria-label="Togli" title="Togli">${TRASH}</button></span></div>
       <div class="pair">${p ? side(p, rank.get(p).r, vals, ix) : `<div class="side">${esc(offerName(e, i))}: contiene prodotti non più in listino.</div>`}</div>`;
   }).join("");
   const verdicts = groups.map(g => {
