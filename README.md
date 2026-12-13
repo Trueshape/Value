@@ -12,7 +12,7 @@ I prezzi iniziali sono **indicativi**: verificali nelle app e correggili nella s
 
 ## Componi
 
-Una lista da confrontare: tocca la card **+** e scegli **Item esistente** (un prodotto del listino) o **Nuovo item** (un'offerta lampo composta da componenti, taglie, quantità e prezzo finale). Ogni item mostra la sua posizione per quantità/euro; la card **+** resta in fondo per aggiungerne altri. La lista resta nel browser; non è inclusa in Esporta/Importa.
+Una lista da confrontare: tocca la card **+** e scegli **Prodotto del listino** o **Nuova offerta** (un'offerta lampo composta da componenti, taglie, quantità e prezzo finale). Ogni voce mostra la sua posizione per quantità/euro; la card **+** resta in fondo per aggiungerne altri. La lista resta nel browser; non è inclusa in Esporta/Importa.
 
 ## Backup
 

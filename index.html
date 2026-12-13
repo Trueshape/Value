@@ -623,7 +623,7 @@ $("rows").addEventListener("click", e => {
   const menu = products.find(p => p.items?.includes(id));
   if (menu) { msg(`Prima elimina il menu "${menu.name}" che contiene questo prodotto.`); return; }
   const offer = list.find(o => o.type === "offer" && o.parts.some(x => x.id === id));
-  if (offer) { msg(`Prima togli l'item "${offerName(offer, list.indexOf(offer))}" (scheda Componi) che contiene questo prodotto.`); return; }
+  if (offer) { msg(`Prima togli "${offerName(offer, list.indexOf(offer))}" (scheda Componi) che contiene questo prodotto.`); return; }
   if (!confirm(`Eliminare "${byId()[id].name}"?`)) return;
   products = products.filter(p => p.id !== id); save(); render(); updateAddForm(); msg("Prodotto eliminato.");
 });
@@ -724,11 +724,11 @@ function formHtml() {
     ${buttons}</div>`;
 }
 function addSlot() {
-  if (!pending) return `<button type="button" class="addcard" data-open aria-label="Aggiungi un item alla lista">+</button>`;
+  if (!pending) return `<button type="button" class="addcard" data-open aria-label="Aggiungi alla lista">+</button>`;
   if (pending.at >= 0) return "";
   if (pending.step !== "choose") return formHtml();
-  return `<div class="choose"><button type="button" class="addcard" data-new="item">Item esistente</button>
-    <button type="button" class="addcard" data-new="offer">Nuovo item</button><button type="button" class="cancel" data-cancel>Annulla</button></div>`;
+  return `<div class="choose"><button type="button" class="addcard" data-new="item">Prodotto del listino</button>
+    <button type="button" class="addcard" data-new="offer">Nuova offerta</button><button type="button" class="cancel" data-cancel>Annulla</button></div>`;
 }
 function renderComp() {
   const current = byId();

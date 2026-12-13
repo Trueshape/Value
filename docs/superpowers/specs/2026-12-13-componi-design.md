@@ -3,8 +3,8 @@
 **Scopo:** ricreare a mano le offerte flash che il listino non ha e confrontarle, senza caricare file.
 
 ## Comportamento
-- Terza scheda "Componi": una sola lista da confrontare. In fondo una card con **+**; toccandola si sceglie "Item esistente" (dal listino) o "Nuovo item" (offerta composta: nome facoltativo, catena, componenti con taglia e quantità, prezzo finale).
-- Ogni item aggiunto resta nell'ordine di inserimento, con la posizione in classifica; la card **+** torna sotto. Gli item creati si modificano sul posto; tutti si possono togliere.
+- Terza scheda "Componi": una sola lista da confrontare. In fondo una card con **+**; toccandola si sceglie "Prodotto del listino" o "Nuova offerta" (nome facoltativo, catena, componenti con taglia e quantità, prezzo finale).
+- Ogni voce aggiunta resta nell'ordine di inserimento, con la posizione in classifica; la card **+** torna sotto. Le offerte create si modificano sul posto; tutte le voci si possono togliere.
 - Componenti: qualsiasi prodotto del listino, menu compresi, della catena scelta.
 - Taglia: menu a parte per patatine, contorni, bevande, nuggets e menu, quando ce n'è più di una.
 - Lista salvata nel browser (localStorage `ffc-compose-list`). Cibo e bevande hanno classifiche separate (`rankItems`).
