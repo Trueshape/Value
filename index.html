@@ -534,11 +534,13 @@ function choiceAt(el) {
 const redrawUnit = el => (el.closest(".unit").dataset.where === "form" ? renderForm() : renderComp(true));
 const priceText = n => (n ? String(n).replace(".", ",") : "");
 
+const allHidden = brand => `<p class="meta">Tutti i prodotti ${BRAND[brand]} sono nascosti: rimettili dal Listino o cambia catena.</p>`;
 function partsHtml(d) {
   const ix = byId();
   d.parts = d.parts.filter(x => !x.id || ix[x.id]?.brand === d.brand); // gone or of the other chain
-  if (!d.parts.length) d.parts = [{ id: "", n: 1 }];
   const cats = catsOf(d.brand);
+  if (!cats.length) { d.parts = d.parts.filter(x => x.id); if (!d.parts.length) return allHidden(d.brand); }
+  if (!d.parts.length) d.parts = [{ id: "", n: 1 }];
   return d.parts.map((part, i) => {
     part.id ||= firstOf(d.brand, cats[0]);
     const cat = ix[part.id].category;
@@ -566,6 +568,7 @@ function formHtml() {
     <div class="tools"><button type="button" class="primary" data-confirm>${editing ? "Salva" : "Aggiungi alla lista"}</button><button type="button" data-cancel>Annulla</button></div>`;
   if (pending.step === "item") {
     const cats = catsOf(pending.brand);
+    if (!cats.length) { pending.id = ""; return `<div class="card" id="c-form">${select("brand", "Catena", Object.entries(BRAND), pending.brand)}${allHidden(pending.brand)}${buttons}</div>`; }
     if (!cats.includes(pending.cat)) pending.cat = cats[0];
     if (!visibleIn(pending.brand, pending.cat).some(p => p.id === pending.id)) pending.id = firstOf(pending.brand, pending.cat);
     return `<div class="card" id="c-form">${select("brand", "Catena", Object.entries(BRAND), pending.brand)}
@@ -696,6 +699,7 @@ $("comp").addEventListener("click", e => {
   else if (removeEntry) { list.splice(Number(removeEntry), 1); pending = null; }
   else if (done != null) {
     const entry = pending.step === "item" ? { type: "item", id: pending.id, xs: pending.xs } : o;
+    if (pending.step === "item" ? !pending.id : !o.parts.length) { $("c-msg").textContent = "Scegli almeno un prodotto."; return; }
     if (pending.step === "offer" && !o.price) { $("c-msg").textContent = "Scrivi il prezzo dell'offerta."; $("c-price").focus(); return; }
     if (pending.at >= 0) list[pending.at] = entry;
     else list.push(entry);
