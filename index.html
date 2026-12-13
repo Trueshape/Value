@@ -119,11 +119,11 @@
   .partline button, #c-form button { flex: none; min-width: 40px; height: 40px; padding: 0 10px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
   .partline button:disabled { opacity: .35; cursor: default; }
   .partline .step { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-  .rankhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 4px 4px; font-size: .85rem; font-weight: 700; }
-  .rankhead button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
-  .rankhead button:hover, .rankhead button:focus-visible { color: var(--ink); }
-  .rankhead svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .rankhead .actions { display: flex; gap: 4px; }
+  .side .end { display: flex; align-items: center; gap: 4px; }
+  .actions { display: flex; }
+  .actions button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .actions button:hover, .actions button:focus-visible { color: var(--ink); }
+  .actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .addcard { width: 100%; min-height: 140px; margin-top: 16px; border: 2px dashed var(--accent); border-radius: 22px; background: var(--card); color: var(--accent); font: inherit; font-size: 3.5rem; line-height: 1; cursor: pointer; }
   .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
   .choose button { min-height: 140px; margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink); }
@@ -228,7 +228,7 @@ function valueDot(id, vals, list = products) {
   return v == null ? `<span class="dot">n.d.</span>`
     : `<span class="dot" style="background:hsl(${valueHue(v, sameScale(id, vals, list))} 75% 30%)">${v}</span>`;
 }
-function side(p, r, vals, ix, slot = null) {
+function side(p, r, vals, ix, slot = null, actions = "") {
   let extra = "";
   if (p.items && p.price > 0 && !p.extra) { const s = menuSavings(p, ix); if (s != null) extra = `<div class="meta">${s >= 0 ? "risparmi" : "spendi in più"} ${eur(Math.abs(s))} sul separato</div>`; }
   const win = r.winner === p.id;
@@ -239,7 +239,7 @@ function side(p, r, vals, ix, slot = null) {
     <div class="line"><div><div class="brand ${p.brand}">${BRAND[p.brand]}</div><div class="name">${esc(p.name)}</div></div>
       <div class="price"${slot == null ? "" : ` data-slot="${slot}" role="button" tabindex="0" title="Tocca per provare un altro prezzo"`}>${p.price > 0 ? eur(p.price) : "n.d."}</div></div>
     ${bar}
-    <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span title="Value">${valueDot(p.id, vals, Object.values(ix))}</span></div>${extra}</div>`;
+    <div class="line"><div class="meta">${qtyText(p, ix)} · ${yieldText(p, ix, r.mode)}</div><span class="end">${actions}<span title="Value">${valueDot(p.id, vals, Object.values(ix))}</span></span></div>${extra}</div>`;
 }
 function verdict(a, b, r) {
   if (!(a.price > 0) || !(b.price > 0)) return `<div class="verdict tie">Confronto non possibile: manca un prezzo</div>`;
@@ -748,9 +748,9 @@ function renderComp() {
   const cards = list.map((e, i) => {
     if (pending?.at === i) return formHtml();
     const p = items[i];
-    return `<div class="rankhead"><span></span><span class="actions">
-      ${e.type === "offer" ? `<button type="button" data-edit="${i}" aria-label="Modifica" title="Modifica">${PENCIL}</button>` : ""}<button type="button" data-remove-entry="${i}" aria-label="Togli" title="Togli">${TRASH}</button></span></div>
-      <div class="pair">${p ? side(p, rank.get(p), vals, ix) : `<div class="side">${esc(offerName(e, i))}: contiene prodotti non più in listino.</div>`}</div>`;
+    const actions = `<span class="actions">${e.type === "offer" ? `<button type="button" data-edit="${i}" aria-label="Modifica" title="Modifica">${PENCIL}</button>` : ""}<button type="button" data-remove-entry="${i}" aria-label="Togli" title="Togli">${TRASH}</button></span>`;
+    return p ? side(p, rank.get(p), vals, ix, null, actions)
+      : `<div class="side"><div class="line"><div class="meta">${esc(offerName(e, i))}: contiene prodotti non più in listino.</div>${actions}</div></div>`;
   }).join("");
   const verdicts = groups.map(g => {
     const [first, second] = g.rows;
@@ -759,7 +759,7 @@ function renderComp() {
     const what = g.mode === "price" ? "risparmio (solo prezzo, manca un peso)" : "quantità per euro";
     return `<div class="verdict">${kind}${second.behind ? `Conviene <b>${esc(first.p.name)}</b> (${BRAND[first.p.brand]}), +${Math.max(1, Math.round(second.behind))}% di ${what} sul secondo` : "Pari al primo posto"}</div>`;
   }).join("");
-  $("comp").innerHTML = cards + verdicts + `<div id="c-slot">${addSlot()}</div>`;
+  $("comp").innerHTML = `<div class="pair">${cards}</div>` + verdicts + `<div id="c-slot">${addSlot()}</div>`;
   saveList();
 }
 // Redraws only the card being filled, so the rest of the list stays still.
